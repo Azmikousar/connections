@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, Pencil, Trash2, ShieldCheck, MapPin, ArrowLeft, Wrench, X } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { useCategories, priceText, dbError } from '../../lib/db';
+
+const STATUS = {
+  active: 'Open',
+  temporarily_closed: 'Temporarily closed',
+  permanently_closed: 'Permanently closed',
+};
+
+/* ---------- Business form ---------- */
+function BusinessForm({ initial, userId, cats, onDone, onCancel }) {
+  const [f, setF] = useState({
+    name: initial?.name || '',
+    category_id: initial?.category_id || '',
+    about: initial?.about || '',
+    city: initial?.city || '',
+    phone: initial?.phone || '',
+    email: initial?.email || '',
+    website: initial?.website || '',
+    status: initial?.status || 'active',
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    const row = { ...f, name: f.name.trim(), category_id: f.category_id || null };
+    const { error } = initial
+      ? await supabase.from('businesses').update(row).eq('id', initial.id)
+      : await supabase.from('businesses').insert({ ...row, owner_id: userId });
+    setBusy(false);
+    if (error) setErr(dbError(error));
+    else onDone();
+  };
+
+  return (
+    <form className="d-pform" onSubmit={submit}>
+      <div className="d-form-head">
+        <h3>{initial ? 'Edit business' : 'Create business'}</h3>
+        <button type="button" className="d-icon" onClick={onCancel} aria-label="Close"><X size={18} /></button>
+      </div>
+      <label className="d-field"><span>Business name *</span>
+        <input value={f.name} onChange={set('name')} required minLength={2} maxLength={120} placeholder="e.g. Aisha's Home Bakery" /></label>
+      <label className="d-field"><span>Category</span>
+        <select value={f.category_id} onChange={set('category_id')}>
+          <option value="">Select a category</option>
+          {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select></label>
+      <label className="d-field"><span>About</span>
+        <textarea rows={3} value={f.about} onChange={set('about')} maxLength={2000} placeholder="What do you offer?" /></label>
+      <label className="d-field"><span>City</span>
+        <input value={f.city} onChange={set('city')} placeholder="e.g. Hyderabad" /></label>
+      <div className="d-two">
+        <label className="d-field"><span>Phone</span>
+          <input type="tel" value={f.phone} onChange={set('phone')} placeholder="+91…" /></label>
+        <label className="d-field"><span>Email</span>
+          <input type="email" value={f.email} onChange={set('email')} /></label>
+      </div>
+      <label className="d-field"><span>Website</span>
+        <input type="url" value={f.website} onChange={set('website')} placeholder="https://" /></label>
+      <label className="d-field"><span>Status</span>
+        <select value={f.status} onChange={set('status')}>
+          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+      {err && <p className="msg error">{err}</p>}
+      <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Create business'}</button>
+    </form>
+  );
+}
+
+/* ---------- Services of one business ---------- */
+function ServicesManager({ business, cats, onBack }) {
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const blank = { title: '', description: '', category_id: business.category_id || '', pricing_type: 'fixed', price: '', mode: 'offline' };
+  const [f, setF] = useState(blank);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('services')
+      .select('*, category:categories(name)')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+    setLoading(false);
+    if (error) setErr(dbError(error));
+    else setServices(data || []);
+  }, [business.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const add = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    const row = {
+      business_id: business.id,
+      title: f.title.trim(),
+      description: f.description.trim() || null,
+      category_id: f.category_id || null,
+      pricing_type: f.pricing_type,
+      price: f.pricing_type === 'quote' || f.price === '' ? null : Number(f.price),
+      mode: f.mode,
+    };
+    const { error } = await supabase.from('services').insert(row);
+    setBusy(false);
+    if (error) return setErr(dbError(error));
+    setF(blank);
+    setAdding(false);
+    load();
+  };
+
+  const toggle = async (s) => {
+    await supabase.from('services').update({ active: !s.active }).eq('id', s.id);
+    load();
+  };
+
+  const remove = async (s) => {
+    if (!window.confirm(`Delete service "${s.title}"?`)) return;
+    await supabase.from('services').delete().eq('id', s.id);
+    load();
+  };
+
+  return (
+    <div>
+      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My businesses</button>
+      <h2 className="d-title">{business.name}</h2>
+      <p className="d-sub">Services you offer under this business.</p>
+
+      {err && <p className="msg error">{err}</p>}
+
+      {!adding && (
+        <button className="btn btn-primary d-cta left" onClick={() => setAdding(true)}><Plus size={18} /> Add service</button>
+      )}
+
+      {adding && (
+        <form className="d-pform" onSubmit={add}>
+          <div className="d-form-head">
+            <h3>New service</h3>
+            <button type="button" className="d-icon" onClick={() => setAdding(false)} aria-label="Close"><X size={18} /></button>
+          </div>
+          <label className="d-field"><span>Service title *</span>
+            <input value={f.title} onChange={set('title')} required minLength={2} maxLength={120} placeholder="e.g. Birthday cake (1 kg)" /></label>
+          <label className="d-field"><span>Description</span>
+            <textarea rows={3} value={f.description} onChange={set('description')} maxLength={2000} /></label>
+          <label className="d-field"><span>Category</span>
+            <select value={f.category_id} onChange={set('category_id')}>
+              <option value="">Select a category</option>
+              {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select></label>
+          <div className="d-two">
+            <label className="d-field"><span>Pricing</span>
+              <select value={f.pricing_type} onChange={set('pricing_type')}>
+                <option value="fixed">Fixed price</option>
+                <option value="hourly">Per hour</option>
+                <option value="quote">Quote on request</option>
+              </select></label>
+            {f.pricing_type !== 'quote' && (
+              <label className="d-field"><span>Price (₹)</span>
+                <input type="number" min="0" step="1" value={f.price} onChange={set('price')} placeholder="0" /></label>
+            )}
+          </div>
+          <label className="d-field"><span>Delivery</span>
+            <select value={f.mode} onChange={set('mode')}>
+              <option value="offline">In person</option>
+              <option value="online">Online</option>
+              <option value="both">Online and in person</option>
+            </select></label>
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Add service'}</button>
+        </form>
+      )}
+
+      <div className="d-list">
+        {loading && <p className="d-sub">Loading…</p>}
+        {!loading && services.length === 0 && !adding && (
+          <div className="d-empty"><Wrench size={22} /><p>No services yet. Add your first one.</p></div>
+        )}
+        {services.map((s) => (
+          <div className={`d-card ${s.active ? '' : 'off'}`} key={s.id}>
+            <div className="d-card-main">
+              <b>{s.title}</b>
+              <small>{s.category?.name || 'Uncategorised'} · {priceText(s)} · {s.mode === 'both' ? 'Online & in person' : s.mode === 'online' ? 'Online' : 'In person'}</small>
+              {s.description && <p>{s.description}</p>}
+            </div>
+            <div className="d-card-actions">
+              <button className="d-chip" onClick={() => toggle(s)}>{s.active ? 'Visible' : 'Hidden'}</button>
+              <button className="d-icon" onClick={() => remove(s)} aria-label="Delete service"><Trash2 size={16} /></button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Main screen ---------- */
+export default function MyBusinessView({ user, intent }) {
+  const cats = useCategories();
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [form, setForm] = useState(intent?.create ? 'new' : null); // null | 'new' | business
+  const [managing, setManaging] = useState(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('businesses')
+      .select('*, category:categories(name)')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false });
+    setLoading(false);
+    if (error) setErr(dbError(error));
+    else { setErr(''); setList(data || []); }
+  }, [user.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const remove = async (b) => {
+    if (!window.confirm(`Delete "${b.name}" and all its services? This cannot be undone.`)) return;
+    const { error } = await supabase.from('businesses').delete().eq('id', b.id);
+    if (error) setErr(dbError(error));
+    else load();
+  };
+
+  if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
+
+  if (form)
+    return (
+      <BusinessForm
+        initial={form === 'new' ? null : form}
+        userId={user.id}
+        cats={cats}
+        onCancel={() => setForm(null)}
+        onDone={() => { setForm(null); load(); }}
+      />
+    );
+
+  return (
+    <div>
+      <h2 className="d-title">My Business</h2>
+      <p className="d-sub">Create business profiles and list the services each one offers.</p>
+
+      {err && <p className="msg error">{err}</p>}
+
+      <button className="btn btn-primary d-cta left" onClick={() => setForm('new')}><Plus size={18} /> Create business</button>
+
+      <div className="d-list">
+        {loading && <p className="d-sub">Loading…</p>}
+        {!loading && !err && list.length === 0 && (
+          <div className="d-empty"><Wrench size={22} /><p>You have no businesses yet. Create one to start listing services.</p></div>
+        )}
+        {list.map((b) => (
+          <div className="d-card" key={b.id}>
+            <div className="d-card-main">
+              <b>
+                {b.name} {b.verified && <ShieldCheck size={16} className="d-verified" />}
+              </b>
+              <small>
+                {b.category?.name || 'Uncategorised'}
+                {b.city && <> · <MapPin size={12} /> {b.city}</>} · {STATUS[b.status]}
+              </small>
+              {b.about && <p>{b.about}</p>}
+            </div>
+            <div className="d-card-actions">
+              <button className="btn btn-outline d-small" onClick={() => setManaging(b)}>Services</button>
+              <button className="d-icon" onClick={() => setForm(b)} aria-label="Edit business"><Pencil size={16} /></button>
+              <button className="d-icon" onClick={() => remove(b)} aria-label="Delete business"><Trash2 size={16} /></button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
