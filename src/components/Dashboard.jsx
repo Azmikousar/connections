@@ -8,6 +8,7 @@ import { NAV, GROUPS, LIVE, CREATE_ACTIONS, byId } from '../data/nav';
 import HomeView from './views/HomeView.jsx';
 import ExploreView from './views/ExploreView.jsx';
 import ProfileView from './views/ProfileView.jsx';
+import MyBusinessView from './views/MyBusinessView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -28,6 +29,8 @@ export default function Dashboard({ session }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [exploreType, setExploreType] = useState('businesses');
+  const [intent, setIntent] = useState(null);
 
   const loadProfile = useCallback(() => {
     supabase
@@ -50,8 +53,17 @@ export default function Dashboard({ session }) {
   const name = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there';
   const completion = 40 + (name && name !== user.email?.split('@')[0] ? 30 : 0) + (profile?.bio ? 30 : 0);
 
-  const go = (id) => {
-    setView(id === 'settings' ? 'profile' : id);
+  const go = (id, opts = null) => {
+    let target = id;
+    if (id === 'settings') target = 'profile';
+    if (id === 'services') {
+      setExploreType('services');
+      target = 'explore';
+    } else if (id === 'explore') {
+      setExploreType('businesses');
+    }
+    setIntent(opts);
+    setView(target);
     setMenuOpen(false);
     setCreateOpen(false);
     window.scrollTo({ top: 0 });
@@ -60,16 +72,18 @@ export default function Dashboard({ session }) {
   const onAction = (a) => {
     setCreateOpen(false);
     if (a.to) return go(a.to);
+    if (a.id === 'business' || a.id === 'service') return go('mybusiness', { create: a.id === 'business' });
     setToast(`${a.label} is coming in Phase ${a.phase}`);
   };
 
   const onSoon = (label) => setToast(`${label} is coming soon`);
 
-  const activeId = view === 'profile' ? 'settings' : view;
+  const activeId = view === 'profile' ? 'settings' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
   if (view === 'home') screen = <HomeView name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
-  else if (view === 'explore') screen = <ExploreView onAction={onAction} />;
+  else if (view === 'explore') screen = <ExploreView key={exploreType} initialType={exploreType} onAction={onAction} />;
+  else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} />;
   else if (view === 'profile')
     screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
