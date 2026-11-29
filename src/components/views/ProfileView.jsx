@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, Lock, Bell, Eye, Download, Trash2, ChevronRight } from 'lucide-react';
+import { LogOut, ShieldCheck, Lock, Bell, Eye, Download, Trash2, ChevronRight, Camera } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { uploadImage } from '../../lib/upload';
+import Avatar from '../Avatar.jsx';
 
 const ROWS = [
   { icon: Lock, label: 'Change password & two-factor' },
@@ -16,6 +18,25 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
   const [bio, setBio] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState('');
+
+  const changePhoto = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoBusy(true);
+    setPhotoErr('');
+    try {
+      const url = await uploadImage(user.id, 'avatar', file, 512);
+      const { error } = await supabase.from('profiles').upsert({ id: user.id, avatar_url: url });
+      if (error) throw error;
+      onSaved();
+    } catch (err) {
+      setPhotoErr(err.message || 'Could not upload the photo.');
+    }
+    setPhotoBusy(false);
+  };
 
   useEffect(() => {
     setFullName(profile?.full_name || user.user_metadata?.full_name || '');
@@ -46,7 +67,12 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
   return (
     <div className="d-profile">
       <section className="d-pcard">
-        <div className="avatar big">{name.trim().charAt(0).toUpperCase()}</div>
+        <label className={`d-avatar-edit ${photoBusy ? 'busy' : ''}`} title="Change photo">
+          <Avatar url={profile?.avatar_url} name={name} big />
+          <span className="d-avatar-cam"><Camera size={14} /></span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={changePhoto} disabled={photoBusy} />
+        </label>
+        {photoErr && <p className="msg error">{photoErr}</p>}
         <h2>{name}</h2>
         <p className="d-sub">{user.email}</p>
         <div className="d-roles">
