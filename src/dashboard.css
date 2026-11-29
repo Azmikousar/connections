@@ -230,3 +230,43 @@ a.d-row { text-decoration: none; }
 .d-avatar-cam { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--purple-600); color: #fff; border: 3px solid #fff; }
 .d-card-main b { overflow-wrap: anywhere; }
 @media (min-width: 700px) { .d-cover { height: 200px; } }
+
+/* Messages */
+.d-dot { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.d-tab { position: relative; }
+.d-dot.tab { position: absolute; top: 0; left: 50%; margin-left: 6px; }
+.d-conv { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(124,58,237,0.12); border-radius: 18px; background: #fff; text-align: left; box-shadow: 0 6px 16px rgba(109,40,217,0.05); }
+.d-conv.unread { border-color: var(--purple-400); background: var(--purple-50); }
+.d-conv-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.d-conv-main b { color: var(--purple-800); font-size: 15px; }
+.d-conv-main small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-conv.unread .d-conv-main small { color: var(--text); font-weight: 600; }
+.d-conv-side { display: grid; justify-items: end; gap: 6px; }
+.d-conv-side em { font-style: normal; font-size: 12px; color: var(--muted); }
+
+.d-chat { display: flex; flex-direction: column; min-height: calc(100dvh - 140px); }
+.d-chat-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.d-chat-head b { display: block; color: var(--purple-800); }
+.d-chat-head small { color: var(--muted); }
+.d-chat-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px 0; }
+.d-chat-hint { text-align: center; color: var(--muted); font-size: 14px; margin: 20px 10px; }
+.d-bubble { max-width: 82%; padding: 9px 13px; border-radius: 18px; }
+.d-bubble p { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.d-bubble span { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 3px; font-size: 11px; opacity: 0.75; }
+.d-bubble.me { align-self: flex-end; background: linear-gradient(135deg, var(--purple-600), var(--purple-400)); color: #fff; border-bottom-right-radius: 6px; }
+.d-bubble.them { align-self: flex-start; background: #fff; border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 6px; }
+.d-composer { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 10px 0 4px; background: linear-gradient(180deg, rgba(255,255,255,0), #fff 30%); }
+.d-composer input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 13px 16px; border: 1.5px solid var(--border); border-radius: 999px; outline: none; background: #fff; color: var(--text); }
+.d-composer input:focus { border-color: var(--purple-500); box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+.d-send { width: 48px; height: 48px; border-radius: 50%; border: none; flex-shrink: 0; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--purple-600), var(--purple-400)); }
+.d-send:disabled { opacity: 0.45; }
+
+/* While chatting on a phone, the tab bar steps aside so the message box sits at the bottom */
+.chatting .d-tabs { display: none; }
+.chatting .d-main { padding-bottom: 12px; }
+.chatting .d-composer { bottom: max(8px, env(safe-area-inset-bottom)); }
+
+@media (min-width: 1000px) {
+  .d-composer, .chatting .d-composer { bottom: 12px; }
+  .d-chat { min-height: calc(100vh - 150px); }
+}
