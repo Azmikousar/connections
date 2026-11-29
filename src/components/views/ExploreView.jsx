@@ -3,11 +3,13 @@ import { Search, ShieldCheck, MapPin, Star, Plus, Building2, Wrench } from 'luci
 import { supabase } from '../../lib/supabase';
 import { useCategories, priceText, dbError } from '../../lib/db';
 import { DISCOVER_TYPES } from '../../data/nav';
+import { useConnections, PersonCard } from '../People.jsx';
 
-const LIVE_TYPES = new Set(['businesses', 'services']);
+const LIVE_TYPES = new Set(['businesses', 'services', 'people']);
 
-export default function ExploreView({ onAction, onOpen, initialType = 'businesses' }) {
+export default function ExploreView({ user, onAction, onOpen, initialType = 'businesses' }) {
   const cats = useCategories();
+  const conn = useConnections(user.id);
   const [query, setQuery] = useState('');
   const [type, setType] = useState(initialType);
   const [categoryId, setCategoryId] = useState('');
@@ -39,6 +41,15 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
           .limit(40);
         if (s) q = q.or(`name.ilike.%${s}%,about.ilike.%${s}%,city.ilike.%${s}%`);
         if (verified) q = q.eq('verified', true);
+      } else if (type === 'people') {
+        q = supabase
+          .from('profiles')
+          .select('id,full_name,avatar_url,bio')
+          .not('full_name', 'is', null)
+          .neq('id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(40);
+        if (s) q = q.or(`full_name.ilike.%${s}%,bio.ilike.%${s}%`);
       } else {
         q = supabase
           .from('services')
@@ -49,7 +60,7 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
         if (s) q = q.or(`title.ilike.%${s}%,description.ilike.%${s}%`);
         if (verified) q = q.eq('business.verified', true);
       }
-      if (categoryId) q = q.eq('category_id', categoryId);
+      if (categoryId && type !== 'people') q = q.eq('category_id', categoryId);
       const { data, error } = await q;
       if (cancelled) return;
       setLoading(false);
@@ -65,7 +76,7 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, type, categoryId, verified]);
+  }, [query, type, categoryId, verified, user.id]);
 
   return (
     <div className="d-explore">
@@ -104,11 +115,14 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
       </div>
 
       {err && <p className="msg error d-gap">{err}</p>}
+      {type === 'people' && conn.error && <p className="msg error d-gap">{conn.error}</p>}
 
       {LIVE_TYPES.has(type) && rows.length > 0 && (
         <div className="d-list">
           {rows.map((r) =>
-            type === 'businesses' ? (
+            type === 'people' ? (
+              <PersonCard key={r.id} p={r} conn={conn} />
+            ) : type === 'businesses' ? (
               <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                 <span className="d-card-ico">{r.logo_url ? <img src={r.logo_url} alt="" /> : <Building2 size={22} />}</span>
                 <div className="d-card-main">
@@ -138,10 +152,12 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
           ) : LIVE_TYPES.has(type) ? (
             <>
               <p>No {typeLabel}{catName ? ` in ${catName}` : ''}{query ? ` matching “${query}”` : ''} yet.</p>
-              <small>Listings appear here as people add them. Be one of the first.</small>
-              <button className="btn btn-primary d-cta" onClick={() => onAction({ id: 'business', label: 'Create business', phase: 1 })}>
-                <Plus size={18} /> List your business
-              </button>
+              <small>{type === 'people' ? 'People appear here as they join and add their name.' : 'Listings appear here as people add them. Be one of the first.'}</small>
+              {type !== 'people' && (
+                <button className="btn btn-primary d-cta" onClick={() => onAction({ id: 'business', label: 'Create business', phase: 1 })}>
+                  <Plus size={18} /> List your business
+                </button>
+              )}
             </>
           ) : (
             <>
