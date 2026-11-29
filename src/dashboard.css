@@ -270,3 +270,16 @@ a.d-row { text-decoration: none; }
   .d-composer, .chatting .d-composer { bottom: 12px; }
   .d-chat { min-height: calc(100vh - 150px); }
 }
+
+/* Network */
+.d-card.person { flex-direction: row; align-items: center; gap: 12px; }
+.d-card.person .d-card-main { flex: 1; min-width: 0; }
+.d-card.person .d-card-actions { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.d-bio { margin: 0 !important; font-size: 13px !important; color: var(--muted) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.d-small svg { flex-shrink: 0; }
+.d-badge.ok { display: inline-flex; align-items: center; gap: 5px; background: #dcfce7; color: #166534; }
+.d-tabsbar { display: flex; gap: 6px; margin: 18px 0 4px; padding: 4px; background: #f1eff8; border: 1px solid var(--border); border-radius: 14px; }
+.d-tabbtn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border: none; border-radius: 10px; background: transparent; font-size: 14px; font-weight: 600; color: var(--text); }
+.d-tabbtn.on { background: var(--purple-600); color: #fff; }
+.d-count { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+@media (max-width: 420px) { .d-card.person { flex-wrap: wrap; } .d-card.person .d-card-actions { width: 100%; justify-content: flex-start; } }
