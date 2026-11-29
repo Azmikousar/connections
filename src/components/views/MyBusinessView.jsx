@@ -5,6 +5,8 @@ import { useCategories, priceText, dbError } from '../../lib/db';
 import { uploadImage } from '../../lib/upload';
 import { openConversation, chatError } from '../../lib/chat';
 import ImagePick from '../ImagePick.jsx';
+import ProductsManager from './ProductsManager.jsx';
+import OrdersManager from './OrdersManager.jsx';
 
 const STATUS = {
   active: 'Open',
@@ -301,6 +303,8 @@ export default function MyBusinessView({ user, intent, onOpen, onChat }) {
   const [form, setForm] = useState(intent?.create ? 'new' : null); // null | 'new' | business
   const [managing, setManaging] = useState(null);
   const [inbox, setInbox] = useState(null);
+  const [prodBiz, setProdBiz] = useState(null);
+  const [ordBiz, setOrdBiz] = useState(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -322,6 +326,8 @@ export default function MyBusinessView({ user, intent, onOpen, onChat }) {
     else load();
   };
 
+  if (prodBiz) return <ProductsManager business={prodBiz} cats={cats} userId={user.id} onBack={() => setProdBiz(null)} />;
+  if (ordBiz) return <OrdersManager business={ordBiz} onBack={() => setOrdBiz(null)} onChat={onChat} />;
   if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} onChat={onChat} />;
   if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
 
@@ -367,6 +373,8 @@ export default function MyBusinessView({ user, intent, onOpen, onChat }) {
               <button className="btn btn-outline d-small" onClick={() => onOpen(b.id)}>View</button>
               <button className="btn btn-outline d-small" onClick={() => setInbox(b)}>Enquiries</button>
               <button className="btn btn-outline d-small" onClick={() => setManaging(b)}>Services</button>
+              <button className="btn btn-outline d-small" onClick={() => setProdBiz(b)}>Products</button>
+              <button className="btn btn-outline d-small" onClick={() => setOrdBiz(b)}>Orders</button>
               <button className="d-icon" onClick={() => setForm(b)} aria-label="Edit business"><Pencil size={16} /></button>
               <button className="d-icon" onClick={() => remove(b)} aria-label="Delete business"><Trash2 size={16} /></button>
             </div>
