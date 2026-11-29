@@ -13,6 +13,7 @@ import BusinessPage from './views/BusinessPage.jsx';
 import MessagesView from './views/MessagesView.jsx';
 import NetworkView from './views/NetworkView.jsx';
 import FeedView from './views/FeedView.jsx';
+import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -39,6 +40,7 @@ export default function Dashboard({ session }) {
   const [chatId, setChatId] = useState(null);
   const [unread, setUnread] = useState(0);
   const [requests, setRequests] = useState(0);
+  const [notifs, setNotifs] = useState(0);
   const [from, setFrom] = useState('explore');
 
   const loadProfile = useCallback(() => {
@@ -76,6 +78,28 @@ export default function Dashboard({ session }) {
       /* messaging tables may not exist yet */
     }
   }, [user.id]);
+
+  // Unread notifications (bell badge), live
+  const refreshNotifs = useCallback(async () => {
+    try {
+      const { count } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .is('read_at', null);
+      setNotifs(count || 0);
+    } catch (e) {
+      /* notifications table may not exist yet */
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshNotifs();
+    const ch = supabase
+      .channel('notif-badge')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, refreshNotifs)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [refreshNotifs, user.id]);
 
   // Pending connection requests (badge)
   const refreshRequests = useCallback(async () => {
@@ -163,6 +187,7 @@ export default function Dashboard({ session }) {
   if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
   else if (view === 'explore') screen = <ExploreView key={exploreType} user={user} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
+  else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
   else if (view === 'feed') screen = <FeedView key={intent && intent.compose ? 'compose' : 'feed'} user={user} name={name} avatarUrl={profile?.avatar_url} intent={intent} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
@@ -184,6 +209,7 @@ export default function Dashboard({ session }) {
               {!LIVE.has(id) && <em>Soon</em>}
               {id === 'messages' && unread > 0 && <i className="d-dot">{unread > 9 ? '9+' : unread}</i>}
               {id === 'network' && requests > 0 && <i className="d-dot">{requests > 9 ? '9+' : requests}</i>}
+              {id === 'notifications' && notifs > 0 && <i className="d-dot">{notifs > 9 ? '9+' : notifs}</i>}
             </button>
           ))}
         </div>
@@ -242,7 +268,10 @@ export default function Dashboard({ session }) {
           </label>
 
           <div className="d-top-right">
-            <button className="d-icon" onClick={() => go('notifications')} aria-label="Notifications"><Bell size={20} /></button>
+            <button className="d-icon rel" onClick={() => go('notifications')} aria-label="Notifications">
+              <Bell size={20} />
+              {notifs > 0 && <i className="d-dot corner">{notifs > 9 ? '9+' : notifs}</i>}
+            </button>
             <button className="avatar" onClick={() => go('profile')} aria-label="Profile">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : name.trim().charAt(0).toUpperCase()}</button>
           </div>
         </header>
