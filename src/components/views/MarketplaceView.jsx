@@ -310,10 +310,10 @@ export default function MarketplaceView({ user, name, intent, onOpenBusiness, on
           )}
           <div className="d-pgrid">
             {rows.map((p) => (
-              <button key={p.id} className="d-pcard" onClick={() => setOpenId(p.id)}>
-                <span className="d-pcard-img">{p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : <ShoppingBag size={28} />}</span>
+              <button key={p.id} className="d-shopcard" onClick={() => setOpenId(p.id)}>
+                <span className="d-shopcard-img">{p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : <ShoppingBag size={28} />}</span>
                 <b>{p.title}</b>
-                <span className="d-pcard-price">{money(p.price)}</span>
+                <span className="d-shopcard-price">{money(p.price)}</span>
                 {stockText(p) && <small className={p.stock === 0 ? 'out' : ''}>{stockText(p)}</small>}
               </button>
             ))}
