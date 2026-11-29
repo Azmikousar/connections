@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, ShieldCheck, MapPin, ArrowLeft, Wrench, X } from 
 import { supabase } from '../../lib/supabase';
 import { useCategories, priceText, dbError } from '../../lib/db';
 import { uploadImage } from '../../lib/upload';
+import { openConversation, chatError } from '../../lib/chat';
 import ImagePick from '../ImagePick.jsx';
 
 const STATUS = {
@@ -215,7 +216,7 @@ function ServicesManager({ business, cats, onBack }) {
 }
 
 /* ---------- Enquiries inbox for one business ---------- */
-function EnquiriesManager({ business, onBack }) {
+function EnquiriesManager({ business, onBack, onChat }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
@@ -238,6 +239,15 @@ function EnquiriesManager({ business, onBack }) {
   const setStatus = async (id, status) => {
     await supabase.from('enquiries').update({ status }).eq('id', id);
     load();
+  };
+
+  const reply = async (r) => {
+    try {
+      const cid = await openConversation({ businessId: business.id, ownerId: business.owner_id, customerId: r.sender_id, customerName: r.sender_name });
+      onChat(cid);
+    } catch (e) {
+      setErr(chatError(e));
+    }
   };
 
   const contactHref = (c) => (!c ? null : c.includes('@') ? `mailto:${c}` : /^[+\d][\d\s()+-]{6,}$/.test(c) ? `tel:${c.replace(/[^+\d]/g, '')}` : null);
@@ -267,6 +277,7 @@ function EnquiriesManager({ business, onBack }) {
                 {r.sender_contact && (href ? <a className="d-link" href={href}>{r.sender_contact}</a> : <small>{r.sender_contact}</small>)}
               </div>
               <div className="d-card-actions">
+                <button className="btn btn-outline d-small" onClick={() => reply(r)}>Reply in chat</button>
                 <select className="d-select" value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} aria-label="Status">
                   <option value="new">New</option>
                   <option value="contacted">Contacted</option>
@@ -282,7 +293,7 @@ function EnquiriesManager({ business, onBack }) {
 }
 
 /* ---------- Main screen ---------- */
-export default function MyBusinessView({ user, intent, onOpen }) {
+export default function MyBusinessView({ user, intent, onOpen, onChat }) {
   const cats = useCategories();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -311,7 +322,7 @@ export default function MyBusinessView({ user, intent, onOpen }) {
     else load();
   };
 
-  if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} />;
+  if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} onChat={onChat} />;
   if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
 
   if (form)
