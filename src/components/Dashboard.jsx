@@ -179,7 +179,7 @@ export default function Dashboard({ session }) {
 
           <div className="d-top-right">
             <button className="d-icon" onClick={() => go('notifications')} aria-label="Notifications"><Bell size={20} /></button>
-            <button className="avatar" onClick={() => go('profile')} aria-label="Profile">{name.trim().charAt(0).toUpperCase()}</button>
+            <button className="avatar" onClick={() => go('profile')} aria-label="Profile">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : name.trim().charAt(0).toUpperCase()}</button>
           </div>
         </header>
 
