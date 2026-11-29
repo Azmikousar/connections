@@ -10,6 +10,7 @@ import ExploreView from './views/ExploreView.jsx';
 import ProfileView from './views/ProfileView.jsx';
 import MyBusinessView from './views/MyBusinessView.jsx';
 import BusinessPage from './views/BusinessPage.jsx';
+import MessagesView from './views/MessagesView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -33,6 +34,8 @@ export default function Dashboard({ session }) {
   const [exploreType, setExploreType] = useState('businesses');
   const [intent, setIntent] = useState(null);
   const [bizId, setBizId] = useState(null);
+  const [chatId, setChatId] = useState(null);
+  const [unread, setUnread] = useState(0);
   const [from, setFrom] = useState('explore');
 
   const loadProfile = useCallback(() => {
@@ -46,6 +49,29 @@ export default function Dashboard({ session }) {
   }, [user.id]);
 
   useEffect(loadProfile, [loadProfile]);
+
+  // Unread message count (badge), kept fresh by realtime
+  const refreshUnread = useCallback(async () => {
+    try {
+      const { count } = await supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .is('read_at', null)
+        .neq('sender_id', user.id);
+      setUnread(count || 0);
+    } catch (e) {
+      /* messaging tables may not exist yet */
+    }
+  }, [user.id]);
+
+  useEffect(() => {
+    refreshUnread();
+    const ch = supabase
+      .channel('unread-badge')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, refreshUnread)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [refreshUnread]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -66,6 +92,7 @@ export default function Dashboard({ session }) {
       setExploreType('businesses');
     }
     setIntent(opts);
+    setChatId(opts && opts.chatId ? opts.chatId : null);
     setView(target);
     setMenuOpen(false);
     setCreateOpen(false);
@@ -96,6 +123,8 @@ export default function Dashboard({ session }) {
     }
   }, []);
 
+  const openChat = (id) => go('messages', id ? { chatId: id } : null);
+
   const onSoon = (label) => setToast(`${label} is coming soon`);
 
   const activeId = view === 'profile' ? 'settings' : view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
@@ -103,9 +132,10 @@ export default function Dashboard({ session }) {
   let screen;
   if (view === 'home') screen = <HomeView name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
   else if (view === 'explore') screen = <ExploreView key={exploreType} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
-  else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} />;
+  else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
+  else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
   else if (view === 'business')
-    screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} />;
+    screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
     screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
@@ -120,6 +150,7 @@ export default function Dashboard({ session }) {
               <Icon size={19} />
               <span>{label}</span>
               {!LIVE.has(id) && <em>Soon</em>}
+              {id === 'messages' && unread > 0 && <i className="d-dot">{unread > 9 ? '9+' : unread}</i>}
             </button>
           ))}
         </div>
@@ -128,7 +159,7 @@ export default function Dashboard({ session }) {
   );
 
   return (
-    <div className="d-app">
+    <div className={`d-app ${view === 'messages' && chatId ? 'chatting' : ''}`}>
       {/* Desktop sidebar */}
       <aside className="d-side">
         <img className="d-logo" src="/logo-full.png" alt="Connections" />
@@ -197,6 +228,7 @@ export default function Dashboard({ session }) {
             <button key={id} className={`d-tab ${view === id ? 'on' : ''}`} onClick={() => go(id)}>
               <Icon size={22} />
               <span>{label}</span>
+              {id === 'messages' && unread > 0 && <i className="d-dot tab">{unread > 9 ? '9+' : unread}</i>}
             </button>
           )
         )}
