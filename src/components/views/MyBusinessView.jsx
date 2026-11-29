@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, ShieldCheck, MapPin, ArrowLeft, Wrench, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories, priceText, dbError } from '../../lib/db';
+import { uploadImage } from '../../lib/upload';
+import ImagePick from '../ImagePick.jsx';
 
 const STATUS = {
   active: 'Open',
@@ -23,6 +25,8 @@ function BusinessForm({ initial, userId, cats, onDone, onCancel }) {
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [logoFile, setLogoFile] = useState(null);
+  const [coverFile, setCoverFile] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
@@ -30,6 +34,13 @@ function BusinessForm({ initial, userId, cats, onDone, onCancel }) {
     setBusy(true);
     setErr('');
     const row = { ...f, name: f.name.trim(), category_id: f.category_id || null };
+    try {
+      if (logoFile) row.logo_url = await uploadImage(userId, 'business', logoFile, 512);
+      if (coverFile) row.cover_url = await uploadImage(userId, 'business', coverFile, 1600);
+    } catch (upErr) {
+      setBusy(false);
+      return setErr(upErr.message || 'Image upload failed.');
+    }
     const { error } = initial
       ? await supabase.from('businesses').update(row).eq('id', initial.id)
       : await supabase.from('businesses').insert({ ...row, owner_id: userId });
@@ -44,6 +55,8 @@ function BusinessForm({ initial, userId, cats, onDone, onCancel }) {
         <h3>{initial ? 'Edit business' : 'Create business'}</h3>
         <button type="button" className="d-icon" onClick={onCancel} aria-label="Close"><X size={18} /></button>
       </div>
+      <ImagePick label="Cover photo" wide current={initial?.cover_url} file={coverFile} onPick={setCoverFile} />
+      <ImagePick label="Logo" current={initial?.logo_url} file={logoFile} onPick={setLogoFile} />
       <label className="d-field"><span>Business name *</span>
         <input value={f.name} onChange={set('name')} required minLength={2} maxLength={120} placeholder="e.g. Aisha's Home Bakery" /></label>
       <label className="d-field"><span>Category</span>
@@ -328,6 +341,7 @@ export default function MyBusinessView({ user, intent, onOpen }) {
         )}
         {list.map((b) => (
           <div className="d-card" key={b.id}>
+            <span className="d-card-ico">{b.logo_url ? <img src={b.logo_url} alt="" /> : <Wrench size={22} />}</span>
             <div className="d-card-main">
               <b>
                 {b.name} {b.verified && <ShieldCheck size={16} className="d-verified" />}
