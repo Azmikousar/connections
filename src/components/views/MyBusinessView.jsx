@@ -201,14 +201,82 @@ function ServicesManager({ business, cats, onBack }) {
   );
 }
 
+/* ---------- Enquiries inbox for one business ---------- */
+function EnquiriesManager({ business, onBack }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('enquiries')
+      .select('*, service:services(title)')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+    setLoading(false);
+    if (error) setErr(/does not exist|schema cache|relation/i.test(error.message)
+      ? 'Enquiries are not set up yet. Run supabase/phase1b_enquiries.sql in the Supabase SQL Editor.'
+      : dbError(error));
+    else { setErr(''); setRows(data || []); }
+  }, [business.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const setStatus = async (id, status) => {
+    await supabase.from('enquiries').update({ status }).eq('id', id);
+    load();
+  };
+
+  const contactHref = (c) => (!c ? null : c.includes('@') ? `mailto:${c}` : /^[+\d][\d\s()+-]{6,}$/.test(c) ? `tel:${c.replace(/[^+\d]/g, '')}` : null);
+
+  return (
+    <div>
+      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My businesses</button>
+      <h2 className="d-title">Enquiries</h2>
+      <p className="d-sub">Messages and quote requests sent to {business.name}.</p>
+      {err && <p className="msg error">{err}</p>}
+      <div className="d-list">
+        {loading && <p className="d-sub">Loading…</p>}
+        {!loading && !err && rows.length === 0 && (
+          <div className="d-empty"><Wrench size={22} /><p>No enquiries yet. Share your business page to get them.</p></div>
+        )}
+        {rows.map((r) => {
+          const href = contactHref(r.sender_contact);
+          return (
+            <div className="d-card" key={r.id}>
+              <div className="d-card-main">
+                <b>{r.sender_name || 'Someone'} <span className={`d-status ${r.status}`}>{r.status}</span></b>
+                <small>
+                  {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  {r.service?.title && <> · {r.service.title}</>}
+                </small>
+                <p>{r.message}</p>
+                {r.sender_contact && (href ? <a className="d-link" href={href}>{r.sender_contact}</a> : <small>{r.sender_contact}</small>)}
+              </div>
+              <div className="d-card-actions">
+                <select className="d-select" value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} aria-label="Status">
+                  <option value="new">New</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Main screen ---------- */
-export default function MyBusinessView({ user, intent }) {
+export default function MyBusinessView({ user, intent, onOpen }) {
   const cats = useCategories();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [form, setForm] = useState(intent?.create ? 'new' : null); // null | 'new' | business
   const [managing, setManaging] = useState(null);
+  const [inbox, setInbox] = useState(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -230,6 +298,7 @@ export default function MyBusinessView({ user, intent }) {
     else load();
   };
 
+  if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} />;
   if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
 
   if (form)
@@ -270,6 +339,8 @@ export default function MyBusinessView({ user, intent }) {
               {b.about && <p>{b.about}</p>}
             </div>
             <div className="d-card-actions">
+              <button className="btn btn-outline d-small" onClick={() => onOpen(b.id)}>View</button>
+              <button className="btn btn-outline d-small" onClick={() => setInbox(b)}>Enquiries</button>
               <button className="btn btn-outline d-small" onClick={() => setManaging(b)}>Services</button>
               <button className="d-icon" onClick={() => setForm(b)} aria-label="Edit business"><Pencil size={16} /></button>
               <button className="d-icon" onClick={() => remove(b)} aria-label="Delete business"><Trash2 size={16} /></button>
