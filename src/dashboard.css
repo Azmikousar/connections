@@ -321,3 +321,14 @@ a.d-row { text-decoration: none; }
 .d-composer.inline .d-send { width: 42px; height: 42px; }
 .d-more { margin: 16px auto 0; display: flex; }
 .d-feed .msg.info { background: var(--purple-50); color: var(--purple-700); }
+
+/* Notifications */
+.d-icon.rel { position: relative; }
+.d-dot.corner { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; font-size: 10px; border: 2px solid #fff; }
+.d-notif { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(124,58,237,0.12); border-radius: 18px; background: #fff; text-align: left; font-size: 14px; color: var(--text); }
+.d-notif.unread { background: var(--purple-50); border-color: var(--purple-400); }
+.d-notif-av { position: relative; flex-shrink: 0; }
+.d-notif-ico { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--purple-600); color: #fff; border: 2px solid #fff; }
+.d-notif-main { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.4; }
+.d-notif-main small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-notif-time { font-size: 12px; color: var(--muted); flex-shrink: 0; }
