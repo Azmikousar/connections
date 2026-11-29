@@ -33,7 +33,7 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
       if (type === 'businesses') {
         q = supabase
           .from('businesses')
-          .select('id,name,about,city,verified,status,category:categories(name)')
+          .select('id,name,about,city,verified,status,logo_url,category:categories(name)')
           .neq('status', 'permanently_closed')
           .order('created_at', { ascending: false })
           .limit(40);
@@ -110,7 +110,7 @@ export default function ExploreView({ onAction, onOpen, initialType = 'businesse
           {rows.map((r) =>
             type === 'businesses' ? (
               <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
-                <span className="d-card-ico"><Building2 size={22} /></span>
+                <span className="d-card-ico">{r.logo_url ? <img src={r.logo_url} alt="" /> : <Building2 size={22} />}</span>
                 <div className="d-card-main">
                   <b>{r.name} {r.verified && <ShieldCheck size={16} className="d-verified" />}</b>
                   <small>{r.category?.name || 'Uncategorised'}{r.city && <> · <MapPin size={12} /> {r.city}</>}{r.status === 'temporarily_closed' && ' · Temporarily closed'}</small>
