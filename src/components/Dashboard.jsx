@@ -9,6 +9,7 @@ import HomeView from './views/HomeView.jsx';
 import ExploreView from './views/ExploreView.jsx';
 import ProfileView from './views/ProfileView.jsx';
 import MyBusinessView from './views/MyBusinessView.jsx';
+import BusinessPage from './views/BusinessPage.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -31,6 +32,8 @@ export default function Dashboard({ session }) {
   const [toast, setToast] = useState('');
   const [exploreType, setExploreType] = useState('businesses');
   const [intent, setIntent] = useState(null);
+  const [bizId, setBizId] = useState(null);
+  const [from, setFrom] = useState('explore');
 
   const loadProfile = useCallback(() => {
     supabase
@@ -76,14 +79,33 @@ export default function Dashboard({ session }) {
     setToast(`${a.label} is coming in Phase ${a.phase}`);
   };
 
+  const openBusiness = (id) => {
+    setFrom(view === 'business' ? from : view);
+    setBizId(id);
+    setView('business');
+    window.scrollTo({ top: 0 });
+  };
+
+  // Shared links look like /?b=<business id>
+  useEffect(() => {
+    const b = new URLSearchParams(window.location.search).get('b');
+    if (b && /^[0-9a-f-]{36}$/i.test(b)) {
+      setBizId(b);
+      setFrom('home');
+      setView('business');
+    }
+  }, []);
+
   const onSoon = (label) => setToast(`${label} is coming soon`);
 
-  const activeId = view === 'profile' ? 'settings' : view === 'explore' && exploreType === 'services' ? 'services' : view;
+  const activeId = view === 'profile' ? 'settings' : view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
   if (view === 'home') screen = <HomeView name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
-  else if (view === 'explore') screen = <ExploreView key={exploreType} initialType={exploreType} onAction={onAction} />;
-  else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} />;
+  else if (view === 'explore') screen = <ExploreView key={exploreType} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
+  else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} />;
+  else if (view === 'business')
+    screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} />;
   else if (view === 'profile')
     screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
