@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, UserPlus, UserCheck, Inbox, Bell, CheckCheck } from 'lucide-react';
+import { Heart, MessageCircle, UserPlus, UserCheck, Inbox, Bell, CheckCheck, ShoppingBag } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar.jsx';
 
@@ -9,6 +9,8 @@ const KIND = {
   connection_request: { icon: UserPlus, text: 'sent you a connection request', to: 'network' },
   connection_accepted: { icon: UserCheck, text: 'accepted your connection request', to: 'network' },
   enquiry: { icon: Inbox, text: 'sent an enquiry to your business', to: 'mybusiness' },
+  order_new: { icon: ShoppingBag, text: 'placed an order with your business', to: 'mybusiness' },
+  order_update: { icon: ShoppingBag, text: 'updated an order', to: 'marketplace', opts: { tab: 'orders' } },
 };
 
 function ago(iso) {
@@ -70,7 +72,7 @@ export default function NotificationsView({ user, go, onChanged }) {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
       onChanged();
     }
-    go(KIND[n.type]?.to || 'home');
+    go(KIND[n.type]?.to || 'home', KIND[n.type]?.opts || null);
   };
 
   const unread = rows.filter((r) => !r.read_at).length;
