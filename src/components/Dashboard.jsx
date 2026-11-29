@@ -11,6 +11,7 @@ import ProfileView from './views/ProfileView.jsx';
 import MyBusinessView from './views/MyBusinessView.jsx';
 import BusinessPage from './views/BusinessPage.jsx';
 import MessagesView from './views/MessagesView.jsx';
+import NetworkView from './views/NetworkView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -36,6 +37,7 @@ export default function Dashboard({ session }) {
   const [bizId, setBizId] = useState(null);
   const [chatId, setChatId] = useState(null);
   const [unread, setUnread] = useState(0);
+  const [requests, setRequests] = useState(0);
   const [from, setFrom] = useState('explore');
 
   const loadProfile = useCallback(() => {
@@ -44,7 +46,17 @@ export default function Dashboard({ session }) {
       .select('*')
       .eq('id', user.id)
       .maybeSingle()
-      .then(({ data }) => setProfile(data))
+      .then(async ({ data }) => {
+        if (!data) {
+          // First visit: make sure there is a profile row so others can find this person
+          const fullName = user.user_metadata?.full_name || user.user_metadata?.name || null;
+          await supabase.from('profiles').upsert({ id: user.id, full_name: fullName });
+          const again = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+          setProfile(again.data);
+          return;
+        }
+        setProfile(data);
+      })
       .catch(() => {});
   }, [user.id]);
 
@@ -63,6 +75,22 @@ export default function Dashboard({ session }) {
       /* messaging tables may not exist yet */
     }
   }, [user.id]);
+
+  // Pending connection requests (badge)
+  const refreshRequests = useCallback(async () => {
+    try {
+      const { count } = await supabase
+        .from('connections')
+        .select('id', { count: 'exact', head: true })
+        .eq('addressee_id', user.id)
+        .eq('status', 'pending');
+      setRequests(count || 0);
+    } catch (e) {
+      /* network table may not exist yet */
+    }
+  }, [user.id]);
+
+  useEffect(() => { refreshRequests(); }, [refreshRequests, view]);
 
   useEffect(() => {
     refreshUnread();
@@ -89,7 +117,7 @@ export default function Dashboard({ session }) {
       setExploreType('services');
       target = 'explore';
     } else if (id === 'explore') {
-      setExploreType('businesses');
+      setExploreType(opts && opts.type ? opts.type : 'businesses');
     }
     setIntent(opts);
     setChatId(opts && opts.chatId ? opts.chatId : null);
@@ -130,9 +158,10 @@ export default function Dashboard({ session }) {
   const activeId = view === 'profile' ? 'settings' : view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
-  if (view === 'home') screen = <HomeView name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
-  else if (view === 'explore') screen = <ExploreView key={exploreType} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
+  if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
+  else if (view === 'explore') screen = <ExploreView key={exploreType} user={user} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
+  else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
@@ -151,6 +180,7 @@ export default function Dashboard({ session }) {
               <span>{label}</span>
               {!LIVE.has(id) && <em>Soon</em>}
               {id === 'messages' && unread > 0 && <i className="d-dot">{unread > 9 ? '9+' : unread}</i>}
+              {id === 'network' && requests > 0 && <i className="d-dot">{requests > 9 ? '9+' : requests}</i>}
             </button>
           ))}
         </div>
