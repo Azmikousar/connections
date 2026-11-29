@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ShieldCheck, MapPin, Phone, Mail, Globe, Share2, MessageSquare, X, Wrench } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { priceText, dbError } from '../../lib/db';
+import Avatar from '../Avatar.jsx';
 
 const STATUS = { active: 'Open', temporarily_closed: 'Temporarily closed', permanently_closed: 'Permanently closed' };
 
@@ -106,8 +107,10 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast }) 
     <div className="d-bizpage">
       {back}
 
+      {biz.cover_url && <img className="d-cover" src={biz.cover_url} alt="" />}
+
       <section className="d-pcard">
-        <div className="avatar big sq">{biz.name.trim().charAt(0).toUpperCase()}</div>
+        <Avatar url={biz.logo_url} name={biz.name} big square />
         <h2>
           {biz.name} {biz.verified && <ShieldCheck size={20} className="d-verified" aria-label="Verified" />}
         </h2>
