@@ -193,3 +193,23 @@
   .d-card-main { flex: 1; }
   .d-two { grid-template-columns: 1fr 1fr; }
 }
+
+/* Business page + enquiries */
+.d-card.click { cursor: pointer; transition: transform 0.12s, box-shadow 0.2s; }
+.d-card.click:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(109,40,217,0.16); }
+.avatar.sq { border-radius: 24px; }
+.d-pcard h2 { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.d-biz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+.d-small.solid { background: linear-gradient(90deg, var(--purple-600), var(--purple-400)); color: #fff; border-color: transparent; }
+.d-about { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+a.d-row { text-decoration: none; }
+.d-list.tight { margin-top: 0; }
+.d-bizpage { display: grid; gap: 16px; }
+.d-bizpage .d-h { margin: 6px 0 0; }
+.d-sheet.form { display: grid; gap: 12px; max-height: 92vh; overflow-y: auto; }
+.d-sheet.form .d-sheet-head { margin-bottom: 0; }
+.d-sheet.form .d-sub { margin: 0; }
+.d-status { font-size: 11px; font-weight: 700; text-transform: capitalize; padding: 2px 9px; border-radius: 999px; background: var(--purple-100); color: var(--purple-700); }
+.d-status.contacted { background: #fef3c7; color: #92400e; }
+.d-status.closed { background: #f1f5f9; color: #475569; }
+.d-select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); }
