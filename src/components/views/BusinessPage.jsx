@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ShieldCheck, MapPin, Phone, Mail, Globe, Share2, MessageSquare, X, Wrench } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, MapPin, Phone, Mail, Globe, Share2, MessageSquare, MessageCircle, X, Wrench } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { priceText, dbError } from '../../lib/db';
+import { openConversation, chatError } from '../../lib/chat';
 import Avatar from '../Avatar.jsx';
 
 const STATUS = { active: 'Open', temporarily_closed: 'Temporarily closed', permanently_closed: 'Permanently closed' };
@@ -60,7 +61,7 @@ function EnquiryModal({ business, service, user, senderName, onClose, onSent }) 
   );
 }
 
-export default function BusinessPage({ id, user, senderName, onBack, onToast }) {
+export default function BusinessPage({ id, user, senderName, onBack, onToast, onChat }) {
   const [biz, setBiz] = useState(null);
   const [services, setServices] = useState([]);
   const [state, setState] = useState('loading'); // loading | ok | missing | error
@@ -87,6 +88,15 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast }) 
       else { await navigator.clipboard.writeText(url); onToast('Link copied'); }
     } catch (e) {
       if (e && e.name !== 'AbortError') onToast(url);
+    }
+  };
+
+  const startChat = async () => {
+    try {
+      const cid = await openConversation({ businessId: biz.id, ownerId: biz.owner_id, customerId: user.id, customerName: senderName });
+      onChat(cid);
+    } catch (e) {
+      onToast(chatError(e));
     }
   };
 
@@ -125,9 +135,14 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast }) 
           {mine ? (
             <span className="d-sub">This is your business.</span>
           ) : (
-            <button className="btn btn-primary d-small solid" disabled={closed} onClick={() => setEnquiry({ service: null })}>
-              <MessageSquare size={17} /> Send enquiry
-            </button>
+            <>
+              <button className="btn btn-primary d-small solid" disabled={closed} onClick={startChat}>
+                <MessageCircle size={17} /> Message
+              </button>
+              <button className="btn btn-outline d-small" disabled={closed} onClick={() => setEnquiry({ service: null })}>
+                <MessageSquare size={17} /> Enquiry
+              </button>
+            </>
           )}
           <button className="btn btn-outline d-small" onClick={share}><Share2 size={17} /> Share</button>
         </div>
