@@ -6,7 +6,7 @@ import { DISCOVER_TYPES } from '../../data/nav';
 
 const LIVE_TYPES = new Set(['businesses', 'services']);
 
-export default function ExploreView({ onAction, initialType = 'businesses' }) {
+export default function ExploreView({ onAction, onOpen, initialType = 'businesses' }) {
   const cats = useCategories();
   const [query, setQuery] = useState('');
   const [type, setType] = useState(initialType);
@@ -109,7 +109,7 @@ export default function ExploreView({ onAction, initialType = 'businesses' }) {
         <div className="d-list">
           {rows.map((r) =>
             type === 'businesses' ? (
-              <div className="d-card" key={r.id}>
+              <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                 <span className="d-card-ico"><Building2 size={22} /></span>
                 <div className="d-card-main">
                   <b>{r.name} {r.verified && <ShieldCheck size={16} className="d-verified" />}</b>
@@ -118,7 +118,7 @@ export default function ExploreView({ onAction, initialType = 'businesses' }) {
                 </div>
               </div>
             ) : (
-              <div className="d-card" key={r.id}>
+              <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.business.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.business.id)}>
                 <span className="d-card-ico"><Wrench size={22} /></span>
                 <div className="d-card-main">
                   <b>{r.title}</b>
