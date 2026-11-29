@@ -12,6 +12,7 @@ import MyBusinessView from './views/MyBusinessView.jsx';
 import BusinessPage from './views/BusinessPage.jsx';
 import MessagesView from './views/MessagesView.jsx';
 import NetworkView from './views/NetworkView.jsx';
+import FeedView from './views/FeedView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -131,6 +132,7 @@ export default function Dashboard({ session }) {
     setCreateOpen(false);
     if (a.to) return go(a.to);
     if (a.id === 'business' || a.id === 'service') return go('mybusiness', { create: a.id === 'business' });
+    if (a.id === 'post') return go('feed', { compose: true });
     setToast(`${a.label} is coming in Phase ${a.phase}`);
   };
 
@@ -161,6 +163,7 @@ export default function Dashboard({ session }) {
   if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
   else if (view === 'explore') screen = <ExploreView key={exploreType} user={user} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
+  else if (view === 'feed') screen = <FeedView key={intent && intent.compose ? 'compose' : 'feed'} user={user} name={name} avatarUrl={profile?.avatar_url} intent={intent} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
   else if (view === 'business')
