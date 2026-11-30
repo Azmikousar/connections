@@ -53,7 +53,7 @@ export const NAV = [
 export const byId = Object.fromEntries(NAV.map((n) => [n.id, n]));
 
 // Items that open a real screen today
-export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'notifications', 'marketplace', 'leads', 'analytics']);
+export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'notifications', 'marketplace', 'leads', 'analytics', 'jobs', 'events']);
 
 // "Create" sheet (centre button on mobile)
 export const CREATE_ACTIONS = [
