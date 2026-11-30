@@ -23,6 +23,7 @@ import PartnershipsView from './views/PartnershipsView.jsx';
 import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
+import AdminView from './views/AdminView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -52,6 +53,7 @@ export default function Dashboard({ session }) {
   const [requests, setRequests] = useState(0);
   const [notifs, setNotifs] = useState(0);
   const [from, setFrom] = useState('explore');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const loadProfile = useCallback(() => {
     supabase
@@ -74,6 +76,11 @@ export default function Dashboard({ session }) {
   }, [user.id]);
 
   useEffect(loadProfile, [loadProfile]);
+
+  // Admin entry only shows for people listed in the admins table
+  useEffect(() => {
+    supabase.from('admins').select('user_id').eq('user_id', user.id).maybeSingle().then(({ data }) => setIsAdmin(!!data), () => {});
+  }, [user.id]);
 
   // Apply a referral link the person arrived with (once)
   useEffect(() => {
@@ -226,6 +233,7 @@ export default function Dashboard({ session }) {
   else if (view === 'wallet') screen = <WalletView user={user} go={go} />;
   else if (view === 'referrals') screen = <ReferralsView user={user} onToast={setToast} />;
   else if (view === 'membership') screen = <MembershipView user={user} go={go} onToast={setToast} />;
+  else if (view === 'admin') screen = <AdminView user={user} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
@@ -240,7 +248,7 @@ export default function Dashboard({ session }) {
       {GROUPS.map((g) => (
         <div key={g} className="d-group">
           <p>{g}</p>
-          {NAV.filter((n) => n.group === g).map(({ id, label, icon: Icon }) => (
+          {NAV.filter((n) => n.group === g && (!n.adminOnly || isAdmin)).map(({ id, label, icon: Icon }) => (
             <button key={id} className={`d-item ${activeId === id ? 'on' : ''}`} onClick={() => go(id)}>
               <Icon size={19} />
               <span>{label}</span>
