@@ -1,7 +1,7 @@
 import {
   Home, Compass, Users, Newspaper, MessageCircle, Bell, Building2, Store, Wrench, Target,
   TrendingUp, Sparkles, Briefcase, CalendarDays, GraduationCap, Handshake, Wallet, Gift,
-  Crown, Settings, SquarePen, ShoppingBag, CalendarPlus, BookOpen, Megaphone, Search,
+  Crown, Settings, SquarePen, ShoppingBag, CalendarPlus, BookOpen, Megaphone, Search, ShieldCheck,
 } from 'lucide-react';
 
 export const GROUPS = ['Main', 'Business', 'Grow', 'Account'];
@@ -47,13 +47,14 @@ export const NAV = [
     planned: ['Your referral code and link', 'Referral tracking', 'Rewards history', 'Business referral programme'] },
   { id: 'membership', label: 'Membership', icon: Crown, group: 'Account', phase: 6, text: 'Free, Prime and Business Pro plans.',
     planned: ['Plan comparison', 'Upgrade, renew and cancel', 'Invoices and payment history'] },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, group: 'Account', phase: 6, text: 'Platform administration.', adminOnly: true },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'Account', phase: 1, text: 'Account, privacy and security.' },
 ];
 
 export const byId = Object.fromEntries(NAV.map((n) => [n.id, n]));
 
 // Items that open a real screen today
-export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'notifications', 'marketplace', 'leads', 'analytics', 'jobs', 'events', 'learning', 'partnerships', 'wallet', 'referrals', 'membership']);
+export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'notifications', 'marketplace', 'leads', 'analytics', 'jobs', 'events', 'learning', 'partnerships', 'wallet', 'referrals', 'membership', 'admin']);
 
 // "Create" sheet (centre button on mobile)
 export const CREATE_ACTIONS = [
