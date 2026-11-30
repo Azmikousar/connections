@@ -18,6 +18,7 @@ import LeadsView from './views/LeadsView.jsx';
 import AnalyticsView from './views/AnalyticsView.jsx';
 import JobsView from './views/JobsView.jsx';
 import EventsView from './views/EventsView.jsx';
+import LearningView from './views/LearningView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -204,6 +205,7 @@ export default function Dashboard({ session }) {
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
+  else if (view === 'learning') screen = <LearningView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
