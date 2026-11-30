@@ -77,9 +77,13 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
     const s = await supabase.from('services').select('*, category:categories(name)')
       .eq('business_id', id).eq('active', true).order('created_at', { ascending: false });
     setBiz(b.data);
+    if (b.data.owner_id !== user.id) {
+      // count one view per visitor per day (silent if analytics isn't set up yet)
+      supabase.from('business_views').upsert({ business_id: id, viewer_id: user.id }, { onConflict: 'business_id,viewer_id,day', ignoreDuplicates: true }).then(() => {}, () => {});
+    }
     setServices(s.data || []);
     setState('ok');
-  }, [id]);
+  }, [id, user.id]);
 
   useEffect(() => { load(); }, [load]);
 
