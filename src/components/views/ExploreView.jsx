@@ -14,6 +14,7 @@ export default function ExploreView({ user, onAction, onOpen, initialType = 'bus
   const [type, setType] = useState(initialType);
   const [categoryId, setCategoryId] = useState('');
   const [verified, setVerified] = useState(false);
+  const [top, setTop] = useState(false);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
@@ -35,10 +36,12 @@ export default function ExploreView({ user, onAction, onOpen, initialType = 'bus
       if (type === 'businesses') {
         q = supabase
           .from('businesses')
-          .select('id,name,about,city,verified,status,logo_url,category:categories(name)')
+          .select('id,name,about,city,verified,status,logo_url,rating_avg,rating_count,category:categories(name)')
           .neq('status', 'permanently_closed')
-          .order('created_at', { ascending: false })
           .limit(40);
+        q = top
+          ? q.gt('rating_count', 0).order('rating_avg', { ascending: false }).order('rating_count', { ascending: false })
+          : q.order('created_at', { ascending: false });
         if (s) q = q.or(`name.ilike.%${s}%,about.ilike.%${s}%,city.ilike.%${s}%`);
         if (verified) q = q.eq('verified', true);
       } else if (type === 'people') {
@@ -76,7 +79,7 @@ export default function ExploreView({ user, onAction, onOpen, initialType = 'bus
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, type, categoryId, verified, user.id]);
+  }, [query, type, categoryId, verified, top, user.id]);
 
   return (
     <div className="d-explore">
@@ -111,7 +114,9 @@ export default function ExploreView({ user, onAction, onOpen, initialType = 'bus
           <ShieldCheck size={15} /> Verified
         </button>
         <button className="d-chip" disabled title="Coming soon"><MapPin size={15} /> Nearby · soon</button>
-        <button className="d-chip" disabled title="Coming soon"><Star size={15} /> Top rated · soon</button>
+        {type === 'businesses' && (
+          <button className={`d-chip ${top ? 'on' : ''}`} onClick={() => setTop(!top)}><Star size={15} /> Top rated</button>
+        )}
       </div>
 
       {err && <p className="msg error d-gap">{err}</p>}
@@ -127,7 +132,7 @@ export default function ExploreView({ user, onAction, onOpen, initialType = 'bus
                 <span className="d-card-ico">{r.logo_url ? <img src={r.logo_url} alt="" /> : <Building2 size={22} />}</span>
                 <div className="d-card-main">
                   <b>{r.name} {r.verified && <ShieldCheck size={16} className="d-verified" />}</b>
-                  <small>{r.category?.name || 'Uncategorised'}{r.city && <> · <MapPin size={12} /> {r.city}</>}{r.status === 'temporarily_closed' && ' · Temporarily closed'}</small>
+                  <small>{r.category?.name || 'Uncategorised'}{r.city && <> · <MapPin size={12} /> {r.city}</>}{r.status === 'temporarily_closed' && ' · Temporarily closed'}{r.rating_count > 0 && <> · <Star size={12} className="d-star-inline" /> {Number(r.rating_avg).toFixed(1)} ({r.rating_count})</>}</small>
                   {r.about && <p>{r.about}</p>}
                 </div>
               </div>
