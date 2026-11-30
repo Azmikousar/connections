@@ -20,6 +20,8 @@ import JobsView from './views/JobsView.jsx';
 import EventsView from './views/EventsView.jsx';
 import LearningView from './views/LearningView.jsx';
 import PartnershipsView from './views/PartnershipsView.jsx';
+import WalletView from './views/WalletView.jsx';
+import ReferralsView from './views/ReferralsView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -71,6 +73,18 @@ export default function Dashboard({ session }) {
   }, [user.id]);
 
   useEffect(loadProfile, [loadProfile]);
+
+  // Apply a referral link the person arrived with (once)
+  useEffect(() => {
+    if (!profile || profile.referred_by) return;
+    let code = null;
+    try { code = localStorage.getItem('cn_ref'); } catch (e) { /* ignore */ }
+    if (!code) return;
+    try { localStorage.removeItem('cn_ref'); } catch (e) { /* ignore */ }
+    supabase.rpc('claim_referral', { p_code: code }).then(({ data, error }) => {
+      if (!error && data != null) setToast(`Referral applied: +₹${data} credits`);
+    }, () => {});
+  }, [profile]);
 
   // Unread message count (badge), kept fresh by realtime
   const refreshUnread = useCallback(async () => {
@@ -208,6 +222,8 @@ export default function Dashboard({ session }) {
   else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'learning') screen = <LearningView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'partnerships') screen = <PartnershipsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'wallet') screen = <WalletView user={user} go={go} />;
+  else if (view === 'referrals') screen = <ReferralsView user={user} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
