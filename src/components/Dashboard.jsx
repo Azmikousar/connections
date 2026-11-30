@@ -22,6 +22,7 @@ import LearningView from './views/LearningView.jsx';
 import PartnershipsView from './views/PartnershipsView.jsx';
 import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
+import MembershipView from './views/MembershipView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -224,6 +225,7 @@ export default function Dashboard({ session }) {
   else if (view === 'partnerships') screen = <PartnershipsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'wallet') screen = <WalletView user={user} go={go} />;
   else if (view === 'referrals') screen = <ReferralsView user={user} onToast={setToast} />;
+  else if (view === 'membership') screen = <MembershipView user={user} go={go} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
