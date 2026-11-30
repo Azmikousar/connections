@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, UserPlus, UserCheck, Inbox, Bell, CheckCheck, ShoppingBag, Star, Briefcase, CalendarDays, GraduationCap } from 'lucide-react';
+import { Heart, MessageCircle, UserPlus, UserCheck, Inbox, Bell, CheckCheck, ShoppingBag, Star, Briefcase, CalendarDays, GraduationCap, Handshake } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar.jsx';
 
@@ -14,6 +14,8 @@ const KIND = {
   event_register: { icon: CalendarDays, text: 'registered for your event', to: 'events', opts: { tab: 'hosting' } },
   enrollment: { icon: GraduationCap, text: 'enrolled in your course', to: 'learning', opts: { tab: 'teach' } },
   enrollment_update: { icon: GraduationCap, text: 'approved your course enrolment', to: 'learning' },
+  partner_request: { icon: Handshake, text: 'sent you a collaboration request', to: 'partnerships', opts: { tab: 'mine' } },
+  partner_update: { icon: Handshake, text: 'answered your collaboration request', to: 'partnerships', opts: { tab: 'sent' } },
   review: { icon: Star, text: 'reviewed your business', to: 'mybusiness' },
   order_new: { icon: ShoppingBag, text: 'placed an order with your business', to: 'mybusiness' },
   order_update: { icon: ShoppingBag, text: 'updated an order', to: 'marketplace', opts: { tab: 'orders' } },
