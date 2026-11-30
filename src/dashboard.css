@@ -475,3 +475,18 @@ a.d-row { text-decoration: none; }
 .d-minus { color: #dc2626; }
 .d-refcode { font-size: 30px; font-weight: 800; letter-spacing: 3px; color: var(--purple-700); text-align: center; padding: 14px; border-radius: 16px; background: var(--purple-50); border: 1.5px dashed var(--purple-400); }
 .d-pform input:not([type]) , .d-pform input[type="text"] { width: 100%; box-sizing: border-box; }
+
+/* Membership */
+.d-plans { display: grid; gap: 14px; margin: 14px 0; }
+.d-plan { display: grid; gap: 10px; align-content: start; padding: 18px; background: #fff; border: 1.5px solid rgba(124,58,237,0.15); border-radius: 22px; }
+.d-plan.cur { border-color: var(--purple-600); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+.d-plan h3 { margin: 0; color: var(--purple-800); }
+.d-plan-price { margin: 0; font-size: 28px; font-weight: 800; color: var(--purple-700); }
+.d-plan-price small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.d-plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.d-plan li { display: flex; gap: 8px; align-items: flex-start; }
+.d-plan li svg { flex-shrink: 0; margin-top: 2px; color: #16a34a; }
+.d-plan li.soon { color: var(--muted); }
+.d-plan li.soon svg { color: var(--muted); }
+.d-curplan h3 { display: flex; align-items: center; gap: 8px; }
+@media (min-width: 900px) { .d-plans { grid-template-columns: repeat(3, 1fr); } }
