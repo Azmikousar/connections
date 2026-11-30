@@ -14,6 +14,8 @@ import MessagesView from './views/MessagesView.jsx';
 import NetworkView from './views/NetworkView.jsx';
 import FeedView from './views/FeedView.jsx';
 import MarketplaceView from './views/MarketplaceView.jsx';
+import LeadsView from './views/LeadsView.jsx';
+import AnalyticsView from './views/AnalyticsView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -196,6 +198,8 @@ export default function Dashboard({ session }) {
   else if (view === 'feed') screen = <FeedView key={intent && intent.compose ? 'compose' : 'feed'} user={user} name={name} avatarUrl={profile?.avatar_url} intent={intent} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
+  else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
