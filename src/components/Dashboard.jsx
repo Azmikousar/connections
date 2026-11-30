@@ -16,6 +16,8 @@ import FeedView from './views/FeedView.jsx';
 import MarketplaceView from './views/MarketplaceView.jsx';
 import LeadsView from './views/LeadsView.jsx';
 import AnalyticsView from './views/AnalyticsView.jsx';
+import JobsView from './views/JobsView.jsx';
+import EventsView from './views/EventsView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -160,6 +162,8 @@ export default function Dashboard({ session }) {
     if (a.to) return go(a.to);
     if (a.id === 'business' || a.id === 'service') return go('mybusiness', { create: a.id === 'business' });
     if (a.id === 'post') return go('feed', { compose: true });
+    if (a.id === 'job') return go('jobs', { post: true });
+    if (a.id === 'event') return go('events', { create: true });
     if (a.id === 'product') {
       setToast('Open your business and tap Products to add one');
       return go('mybusiness');
@@ -198,6 +202,8 @@ export default function Dashboard({ session }) {
   else if (view === 'feed') screen = <FeedView key={intent && intent.compose ? 'compose' : 'feed'} user={user} name={name} avatarUrl={profile?.avatar_url} intent={intent} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
