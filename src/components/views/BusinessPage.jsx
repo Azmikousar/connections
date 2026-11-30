@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { priceText, dbError } from '../../lib/db';
 import { openConversation, chatError } from '../../lib/chat';
 import Avatar from '../Avatar.jsx';
+import Stars from '../Stars.jsx';
+import ReviewsSection from './ReviewsSection.jsx';
 
 const STATUS = { active: 'Open', temporarily_closed: 'Temporarily closed', permanently_closed: 'Permanently closed' };
 
@@ -128,6 +130,9 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
           {biz.category?.name || 'Uncategorised'}
           {biz.city && <> · <MapPin size={13} /> {biz.city}</>}
         </p>
+        {biz.rating_count > 0 && (
+          <p className="d-rating-line"><Stars value={Number(biz.rating_avg)} size={15} /> <b>{Number(biz.rating_avg).toFixed(1)}</b> ({biz.rating_count})</p>
+        )}
         <div className="d-roles">
           <span className="d-badge">{STATUS[biz.status]}</span>
         </div>
@@ -184,6 +189,8 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
           </div>
         ))}
       </div>
+
+      <ReviewsSection business={biz} user={user} mine={mine} onChanged={load} />
 
       {enquiry && (
         <EnquiryModal
