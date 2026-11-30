@@ -3,6 +3,12 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 
+// Remember a referral link (?ref=CODE) so it survives sign-up and email confirmation
+try {
+  const ref = new URLSearchParams(window.location.search).get('ref');
+  if (ref && /^[A-Za-z0-9]{4,20}$/.test(ref)) localStorage.setItem('cn_ref', ref.toUpperCase());
+} catch (e) { /* storage unavailable */ }
+
 // Shows the real error on screen instead of a blank page
 class ErrorBoundary extends React.Component {
   state = { error: null };
