@@ -374,3 +374,17 @@ a.d-row { text-decoration: none; }
 .d-status.o-delivered { background: #dcfce7; color: #166534; }
 .d-status.o-cancelled { background: #f1f5f9; color: #475569; }
 @media (min-width: 900px) { .d-pgrid { grid-template-columns: repeat(4, 1fr); } .d-buy { grid-template-columns: auto 1fr 1fr; align-items: center; } }
+
+/* Reviews */
+.d-stars { display: inline-flex; gap: 2px; color: #d4d0e4; vertical-align: middle; }
+.d-stars .on { color: #f59e0b; }
+.d-stars button { border: none; background: none; padding: 2px; color: inherit; display: grid; place-items: center; }
+.d-stars span { display: grid; place-items: center; }
+.d-reviews { display: grid; gap: 12px; margin-top: 8px; }
+.d-reviews .d-h { margin: 0; }
+.d-rating-sum { display: flex; align-items: center; gap: 10px; }
+.d-rating-sum b { font-size: 28px; color: var(--purple-800); }
+.d-rating-sum small { color: var(--muted); }
+.d-rating-line { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 14px; }
+.d-star-inline { color: #f59e0b; fill: #f59e0b; vertical-align: -1px; }
+.d-pform textarea { width: 100%; }
