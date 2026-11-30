@@ -440,3 +440,19 @@ a.d-row { text-decoration: none; }
 .d-datebadge b { font-size: 20px; line-height: 1; }
 .d-datebadge small { font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .d-line { display: block; }
+
+/* Learning */
+.d-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--purple-100); color: var(--purple-700); font-size: 13px; font-weight: 800; }
+.d-lesson { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid rgba(124,58,237,0.12); border-radius: 14px; background: #fff; text-align: left; font-size: 15px; color: var(--text); }
+.d-lesson span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.d-lesson.on { border-color: var(--purple-500); background: var(--purple-50); }
+.d-lesson svg { flex-shrink: 0; color: var(--muted); }
+.d-lesson svg.ok { color: #16a34a; }
+.d-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.d-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.d-cert { text-align: center; display: grid; gap: 6px; justify-items: center; border: 6px double var(--purple-400); color: var(--purple-800); }
+.d-cert h2 { margin: 0; font-size: 28px; }
+.d-cert h3 { margin: 0; color: var(--purple-600); }
+.d-cert p { margin: 0; color: var(--muted); }
+.d-cert-actions { display: flex; gap: 10px; margin-top: 12px; }
+@media print { .d-side, .d-top, .d-tabs, .d-cert-actions, .d-toast { display: none !important; } .d-overlay { position: static; background: none; } }
