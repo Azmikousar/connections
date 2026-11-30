@@ -461,3 +461,17 @@ a.d-row { text-decoration: none; }
 .d-status.pr-pending { background: #fef3c7; color: #92400e; }
 .d-status.pr-accepted { background: #dcfce7; color: #166534; }
 .d-status.pr-declined { background: #f1f5f9; color: #475569; }
+
+/* Wallet & referrals */
+.d-rc-row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 14px; }
+.d-rc-row span { color: var(--muted); }
+.d-rc-row b { text-align: right; overflow-wrap: anywhere; }
+.d-rc-row.total { border-top: 1px solid #efedf7; font-size: 17px; padding-top: 10px; }
+.d-rc-row.total span { color: var(--text); font-weight: 700; }
+.d-receipt hr { border: none; border-top: 1px dashed var(--border); margin: 4px 0; width: 100%; }
+.d-infobox { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; line-height: 1.5; }
+.d-infobox svg { flex-shrink: 0; margin-top: 3px; }
+.d-plus { color: #16a34a; }
+.d-minus { color: #dc2626; }
+.d-refcode { font-size: 30px; font-weight: 800; letter-spacing: 3px; color: var(--purple-700); text-align: center; padding: 14px; border-radius: 16px; background: var(--purple-50); border: 1.5px dashed var(--purple-400); }
+.d-pform input:not([type]) , .d-pform input[type="text"] { width: 100%; box-sizing: border-box; }
