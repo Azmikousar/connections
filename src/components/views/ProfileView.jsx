@@ -1,22 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FaInstagram, FaYoutube, FaLinkedinIn } from 'react-icons/fa';
 import {
-  LogOut, ShieldCheck, Lock, Bell, Eye, Download, Trash2, ChevronRight, Camera, MapPin, Link2,
-  Pencil, Share2, Plus, Rows3, LayoutGrid, Heart, MessageCircle, Image as ImageIcon, X,
+  Camera, MapPin, Link2, Pencil, Share2, Plus, Heart, MessageCircle, Image as ImageIcon, X, Trash2, Play,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { uploadImage } from '../../lib/upload';
 import { safeUrl } from '../../lib/util';
 import Avatar from '../Avatar.jsx';
-
-const ROWS = [
-  { icon: Lock, label: 'Change password & two-factor' },
-  { icon: Eye, label: 'Privacy controls' },
-  { icon: Bell, label: 'Notification preferences' },
-  { icon: ShieldCheck, label: 'Login history & devices' },
-  { icon: Download, label: 'Download my data' },
-  { icon: Trash2, label: 'Deactivate or delete account' },
-];
 
 const SOCIALS = [
   { k: 'instagram', label: 'Instagram', icon: FaInstagram, base: 'https://instagram.com/' },
@@ -140,22 +130,46 @@ function EditForm({ user, profile, name, onCancel, onSaved }) {
   );
 }
 
+/* ---------- Post viewer ---------- */
+function PostViewer({ p, name, avatar, onClose, onDelete }) {
+  return (
+    <div className="d-overlay center" onClick={onClose}>
+      <article className="d-sheet d-me-viewer" onClick={(e) => e.stopPropagation()}>
+        <header className="d-me-vhead">
+          <Avatar url={avatar} name={name} />
+          <div className="d-me-vwho"><b>{name}</b><small>{ago(p.created_at)}</small></div>
+          <button className="d-icon" onClick={() => onDelete(p)} aria-label="Delete post"><Trash2 size={17} /></button>
+          <button className="d-icon" onClick={onClose} aria-label="Close"><X size={19} /></button>
+        </header>
+        {p.image_url && <img src={p.image_url} alt="" />}
+        {p.video_url && <video src={p.video_url} controls playsInline preload="metadata" />}
+        {p.body && <p className="d-me-vbody">{p.body}</p>}
+        <footer><span><Heart size={15} /> {p.like_count || 0}</span><span><MessageCircle size={15} /> {p.comment_count || 0}</span></footer>
+      </article>
+    </div>
+  );
+}
+
 /* ---------- Main ---------- */
-export default function ProfileView({ user, profile, name, completion, onSaved, onSoon, go, onToast }) {
+export default function ProfileView({ user, profile, name, completion, onSaved, go, onToast }) {
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState('feed');
   const [posts, setPosts] = useState(null);
+  const [view, setView] = useState(null);
   const [err, setErr] = useState('');
 
   const loadPosts = useCallback(async () => {
-    const { data, error } = await supabase
+    let r = await supabase
       .from('posts')
-      .select('id,body,image_url,like_count,comment_count,created_at')
+      .select('id,body,image_url,video_url,like_count,comment_count,created_at')
       .eq('author_id', user.id)
       .order('created_at', { ascending: false })
       .limit(200);
-    if (error) setErr(/does not exist|schema cache/i.test(error.message) ? 'Posts are not set up yet. Run supabase/phase5_feed.sql.' : error.message);
-    else { setErr(''); setPosts(data || []); }
+    if (r.error && /video_url/i.test(r.error.message)) {
+      r = await supabase.from('posts').select('id,body,image_url,like_count,comment_count,created_at')
+        .eq('author_id', user.id).order('created_at', { ascending: false }).limit(200);
+    }
+    if (r.error) setErr(/does not exist|schema cache/i.test(r.error.message) ? 'Posts are not set up yet. Run supabase/phase5_feed.sql.' : r.error.message);
+    else { setErr(''); setPosts(r.data || []); }
   }, [user.id]);
   useEffect(() => { loadPosts(); }, [loadPosts]);
 
@@ -176,6 +190,7 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
   const removePost = async (p) => {
     if (!window.confirm('Delete this post?')) return;
     await supabase.from('posts').delete().eq('id', p.id);
+    setView(null);
     loadPosts();
   };
 
@@ -210,13 +225,13 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
 
           <h2 className="d-me-name">{name}</h2>
           {profile?.headline && <p className="d-me-headline">{profile.headline}</p>}
-          {profile?.location && <p className="d-me-loc"><MapPin size={15} /> {profile.location}</p>}
+          {profile?.location && <p className="d-me-loc"><MapPin size={14} /> {profile.location}</p>}
           {profile?.bio && <p className="d-me-bio">{profile.bio}</p>}
-          {site && <a className="d-me-site" href={site} target="_blank" rel="noopener noreferrer"><Link2 size={15} /> {prettySite(site)}</a>}
+          {site && <a className="d-me-site" href={site} target="_blank" rel="noopener noreferrer"><Link2 size={14} /> {prettySite(site)}</a>}
           {socials.length > 0 && (
             <div className="d-me-socials">
               {socials.map(({ k, label, icon: Icon, url }) => (
-                <a key={k} className="d-me-social" href={url} target="_blank" rel="noopener noreferrer"><Icon size={15} /> {label}</a>
+                <a key={k} className="d-me-social" href={url} target="_blank" rel="noopener noreferrer"><Icon size={14} /> {label}</a>
               ))}
             </div>
           )}
@@ -229,65 +244,36 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
           )}
 
           <div className="d-me-actions">
-            <button className="btn btn-outline" onClick={() => setEditing(true)}><Pencil size={16} /> Edit profile</button>
-            <button className="btn btn-outline" onClick={share}><Share2 size={16} /> Share profile</button>
+            <button className="d-me-btn" onClick={() => setEditing(true)}><Pencil size={14} /> Edit profile</button>
+            <button className="d-me-btn" onClick={share}><Share2 size={14} /> Share profile</button>
           </div>
         </section>
       )}
 
       {!editing && (
         <>
-          <div className="d-me-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'feed'} className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}><Rows3 size={16} /> Feed</button>
-            <button role="tab" aria-selected={tab === 'grid'} className={tab === 'grid' ? 'on' : ''} onClick={() => setTab('grid')}><LayoutGrid size={16} /> Grid</button>
-          </div>
-
           {err && <p className="msg error">{err}</p>}
           {!posts && !err && <p className="d-sub">Loading…</p>}
           {posts && posts.length === 0 && (
             <div className="d-empty"><ImageIcon size={22} /><p>No posts yet. Share your first update.</p>
               <button className="btn btn-primary d-small solid" onClick={() => go('feed', { compose: true })}>Create a post</button></div>
           )}
-
-          {posts && tab === 'feed' && posts.map((p) => (
-            <article className="d-me-post" key={p.id}>
-              <header>
-                <Avatar url={profile?.avatar_url} name={name} />
-                <div><b>{name}</b><small>{ago(p.created_at)}</small></div>
-                <button className="d-icon" onClick={() => removePost(p)} aria-label="Delete post"><Trash2 size={16} /></button>
-              </header>
-              {p.body && <p>{p.body}</p>}
-              {p.image_url && <img src={p.image_url} alt="" loading="lazy" />}
-              <footer><span><Heart size={15} /> {p.like_count || 0}</span><span><MessageCircle size={15} /> {p.comment_count || 0}</span></footer>
-            </article>
-          ))}
-
-          {posts && tab === 'grid' && posts.length > 0 && (
+          {posts && posts.length > 0 && (
             <div className="d-me-grid">
               {posts.map((p) => (
-                <button key={p.id} className="d-me-tile" onClick={() => setTab('feed')} aria-label="Open post">
-                  {p.image_url ? <img src={p.image_url} alt="" loading="lazy" /> : <span>{p.body}</span>}
+                <button key={p.id} className="d-me-tile" onClick={() => setView(p)} aria-label="Open post">
+                  {p.image_url ? <img src={p.image_url} alt="" loading="lazy" />
+                    : p.video_url ? <video src={`${p.video_url}#t=0.1`} preload="metadata" muted playsInline />
+                      : <span>{p.body}</span>}
+                  {p.video_url && <em className="d-me-play"><Play size={13} fill="currentColor" /></em>}
                 </button>
               ))}
             </div>
           )}
-
-          <section className="d-rows">
-            <h3>Account & privacy</h3>
-            {ROWS.map(({ icon: Icon, label }) => (
-              <button key={label} className="d-row" onClick={() => onSoon(label)}>
-                <Icon size={20} />
-                <span>{label}</span>
-                <ChevronRight size={18} />
-              </button>
-            ))}
-            <button className="d-row out" onClick={() => supabase.auth.signOut()}>
-              <LogOut size={20} />
-              <span>Sign out</span>
-            </button>
-          </section>
         </>
       )}
+
+      {view && <PostViewer p={view} name={name} avatar={profile?.avatar_url} onClose={() => setView(null)} onDelete={removePost} />}
     </div>
   );
 }
