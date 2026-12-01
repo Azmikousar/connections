@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Users, UserPlus, Search, Check, Clock, X, UserCheck, MapPin } from 'lucide-react';
+import { Users, UserPlus, Search, Check, Clock, X, UserCheck, MapPin, Compass, Handshake } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useConnections } from '../People.jsx';
 import Avatar from '../Avatar.jsx';
@@ -18,29 +18,29 @@ function Row({ p, conn, tab, onChanged }) {
   const sub = [p.headline, p.location].filter(Boolean).join(' · ');
 
   return (
-    <div className="d-net-row">
+    <div className="d-nw-row">
       <Avatar url={p.avatar_url} name={name} />
-      <div className="d-net-main">
+      <div className="d-nw-main">
         <b>{name}</b>
         <small>{p.username ? `@${p.username}` : 'Connections member'}</small>
-        {(sub || p.bio) && <span className="d-net-sub">{p.location && !p.headline && <MapPin size={11} />} {sub || p.bio}</span>}
+        {(sub || p.bio) && <span className="d-nw-sub">{p.location && !p.headline && <MapPin size={11} />} {sub || p.bio}</span>}
       </div>
-      <div className="d-net-act">
+      <div className="d-nw-act">
         {r.state === 'none' && (
-          <button className="d-net-btn" onClick={() => after(conn.connect(p.id))}><UserPlus size={15} /> Connect</button>
+          <button className="d-nw-btn" onClick={() => after(conn.connect(p.id))}><UserPlus size={15} /> Connect</button>
         )}
         {r.state === 'sent' && (
-          <button className="d-net-btn ghost" onClick={() => after(conn.remove(r.id))} title="Cancel request"><Clock size={15} /> Requested</button>
+          <button className="d-nw-btn ghost" onClick={() => after(conn.remove(r.id))} title="Cancel request"><Clock size={15} /> Requested</button>
         )}
         {r.state === 'received' && (
           <>
-            <button className="d-net-btn" onClick={() => after(conn.accept(r.id))}><Check size={15} /> Accept</button>
+            <button className="d-nw-btn" onClick={() => after(conn.accept(r.id))}><Check size={15} /> Accept</button>
             <button className="d-icon" onClick={() => after(conn.remove(r.id))} aria-label="Decline"><X size={16} /></button>
           </>
         )}
         {r.state === 'connected' && (
           <>
-            <span className="d-net-btn ghost static"><UserCheck size={15} /> Connected</span>
+            <span className="d-nw-btn ghost static"><UserCheck size={15} /> Connected</span>
             {tab === 'mine' && (
               <button
                 className="d-icon"
@@ -61,6 +61,7 @@ export default function NetworkView({ user, onChanged }) {
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState({});
   const [discover, setDiscover] = useState([]);
+  const [total, setTotal] = useState(null);
   const [loadingD, setLoadingD] = useState(true);
 
   const groups = useMemo(() => {
@@ -89,6 +90,8 @@ export default function NetworkView({ user, onChanged }) {
     fetchProfiles((cols) =>
       supabase.from('profiles').select(cols).not('full_name', 'is', null).neq('id', user.id).order('created_at', { ascending: false }).limit(200)
     ).then((d) => { if (!off) { setDiscover(d); setLoadingD(false); } });
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).not('full_name', 'is', null)
+      .then((r) => { if (!off && !r.error) setTotal(r.count); }, () => {});
     return () => { off = true; };
   }, [user.id]);
 
@@ -102,51 +105,47 @@ export default function NetworkView({ user, onChanged }) {
   if (tab === 'discover') list = discover.filter((p) => conn.rel(p.id).state !== 'connected').filter(match);
   else list = groups[tab].map((id) => people[id] || { id, full_name: 'Member' }).filter(match);
 
-  const CHIPS = [
-    ['discover', 'Discover', 0],
-    ['mine', 'My Network', groups.mine.length],
-    ['requests', 'Requests', groups.requests.length],
-    ['sent', 'Sent', groups.sent.length],
+  const TABS = [
+    ['discover', 'Discover', Compass, 0],
+    ['requests', 'Requests', Handshake, groups.requests.length],
+    ['mine', 'Connected', UserCheck, groups.mine.length],
+    ['sent', 'Sent', Clock, groups.sent.length],
   ];
   const empty = {
     discover: 'No people to suggest right now.',
-    mine: 'You have no connections yet. Tap Discover to find people.',
+    mine: 'You have no connections yet. Open Discover to find people.',
     requests: 'No pending requests.',
     sent: 'You have no pending sent requests.',
   }[tab];
+  const shownTotal = total ?? discover.length + 1;
 
   return (
-    <div className="d-net">
-      <div className="d-net-card">
-        <div className="d-net-headrow"><h2>My Network</h2><span className="d-net-pill">Connections</span></div>
-        <div className="d-net-stats">
-          <button className="d-net-stat" onClick={() => setTab('mine')}>
-            <Users size={22} /><b>{groups.mine.length}</b><span>My Connections</span>
-          </button>
-          <button className="d-net-stat" onClick={() => setTab('requests')}>
-            <UserPlus size={22} /><b>{groups.requests.length}</b><span>New Requests</span>
-          </button>
+    <div className="d-nw">
+      <section className="d-nw-hero">
+        <small>MEMBER DIRECTORY</small>
+        <h2>The <em>Network</em></h2>
+        <p>{tab === 'discover' ? list.length : shownTotal} of {shownTotal} members</p>
+        <div className="d-nw-stats">
+          <div><Users size={18} /><span><b>{shownTotal}</b>Total members</span></div>
+          <div className="ok"><Check size={18} /><span><b>{groups.mine.length}</b>Connected</span></div>
         </div>
-      </div>
-
-      <div className="d-net-card">
-        <label className="d-net-search">
-          <Search size={19} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search people, businesses, skills…" />
-        </label>
-        <div className="d-net-chips">
-          {CHIPS.map(([id, label, n]) => (
-            <button key={id} className={`d-net-chip ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
-              {label}{n > 0 && <i>{n}</i>}
+        <div className="d-nw-tabs">
+          {TABS.map(([id, label, Icon, n]) => (
+            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+              <Icon size={15} /> {label}{n > 0 && <i>{n}</i>}
             </button>
           ))}
         </div>
-      </div>
+      </section>
+
+      <label className="d-nw-search">
+        <Search size={17} />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, skill, company, location" />
+      </label>
 
       {conn.error && <p className="msg error">{conn.error}</p>}
 
-      <h3 className="d-net-h">{tab === 'discover' ? 'Suggested for you' : CHIPS.find((c) => c[0] === tab)[1]}</h3>
-      <div className="d-net-list">
+      <div className="d-nw-list">
         {(conn.loading || (tab === 'discover' && loadingD)) && <p className="d-sub">Loading…</p>}
         {!conn.loading && !conn.error && !(tab === 'discover' && loadingD) && list.length === 0 && (
           <div className="d-empty"><Users size={22} /><p>{query ? 'No one matches your search.' : empty}</p></div>
