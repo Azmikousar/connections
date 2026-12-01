@@ -26,6 +26,7 @@ import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
 
 import NotificationsView from './views/NotificationsView.jsx';
+import ReelsView from './views/ReelsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -224,7 +225,7 @@ export default function Dashboard({ session }) {
   else if (view === 'explore') screen = <ExploreView key={exploreType} user={user} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
-  else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} />;
+  else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} go={go} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
@@ -243,6 +244,7 @@ export default function Dashboard({ session }) {
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
     screen = <ProfileView key={intent && intent.create ? 'create' : 'p'} intent={intent} user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
+  else if (view === 'reels') screen = <ReelsView user={user} onClose={() => go('feed')} onToast={setToast} />;
   else if (view === 'settings') screen = <SettingsView user={user} name={name} onSoon={onSoon} go={go} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
 
