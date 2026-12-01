@@ -24,8 +24,9 @@ import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
-
+import AiHubView from './views/AiHubView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
+import SettingsView from './views/SettingsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
 
@@ -167,7 +168,6 @@ export default function Dashboard({ session }) {
 
   const go = (id, opts = null) => {
     let target = id;
-    if (id === 'settings') target = 'profile';
     if (id === 'services') {
       setExploreType('services');
       target = 'explore';
@@ -217,7 +217,7 @@ export default function Dashboard({ session }) {
 
   const onSoon = (label) => setToast(`${label} is coming soon`);
 
-  const activeId = view === 'profile' ? 'settings' : view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
+  const activeId = view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
   if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
@@ -243,6 +243,7 @@ export default function Dashboard({ session }) {
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
     screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
+  else if (view === 'settings') screen = <SettingsView user={user} name={name} onSoon={onSoon} go={go} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
 
   const sideNav = (
