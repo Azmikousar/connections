@@ -115,7 +115,7 @@ function StoryViewer({ groups, startGroup, me, people, onClose, onChanged, onSee
 }
 
 /* ---------- Add story ---------- */
-function AddStory({ me, onClose, onAdded }) {
+export function AddStory({ me, onClose, onAdded }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [caption, setCaption] = useState('');
