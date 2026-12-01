@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Trash2, Flag, ImagePlus, X, Send, Newspaper } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Flag, X, Send, Newspaper, Repeat2, Share2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { uploadImage, uploadVideo, isVideoFile } from '../../lib/upload';
 import StoriesBar from '../Stories.jsx';
 import { useConnections } from '../People.jsx';
 import Avatar from '../Avatar.jsx';
@@ -25,7 +24,7 @@ function ago(iso) {
 }
 
 /* ---------- One post ---------- */
-function PostCard({ p, me, people, liked, onLike, onDelete, onReport, onComments, ensurePeople }) {
+function PostCard({ p, me, people, liked, reposted, onRepost, onShare, onLike, onDelete, onReport, onComments, ensurePeople }) {
   const author = people[p.author_id];
   const mine = p.author_id === me;
   const [open, setOpen] = useState(false);
@@ -101,6 +100,12 @@ function PostCard({ p, me, people, liked, onLike, onDelete, onReport, onComments
         <button className={`d-act ${open ? 'on' : ''}`} onClick={toggle}>
           <MessageCircle size={18} /> {p.comment_count > 0 ? p.comment_count : 'Comment'}
         </button>
+        <button className={`d-act ${reposted ? 'on' : ''}`} onClick={() => onRepost(p)} aria-pressed={reposted}>
+          <Repeat2 size={19} /> {p.repost_count > 0 ? p.repost_count : 'Repost'}
+        </button>
+        <button className="d-act" onClick={() => onShare(p, author)}>
+          <Share2 size={17} /> Share
+        </button>
       </footer>
 
       {open && (
@@ -133,7 +138,7 @@ function PostCard({ p, me, people, liked, onLike, onDelete, onReport, onComments
 }
 
 /* ---------- Feed ---------- */
-export default function FeedView({ user, name, avatarUrl, intent }) {
+export default function FeedView({ user, name, avatarUrl }) {
   const conn = useConnections(user.id);
   const connIds = conn.rows.filter((r) => r.status === 'accepted').map((r) => (r.requester_id === user.id ? r.addressee_id : r.requester_id));
   const connKey = connIds.slice().sort().join(',');
@@ -147,21 +152,8 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
   const [err, setErr] = useState('');
   const [notice, setNotice] = useState('');
 
-  const [text, setText] = useState('');
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [posting, setPosting] = useState(false);
-  const boxRef = useRef(null);
+  const [reposted, setReposted] = useState(new Set());
   const peopleRef = useRef({});
-
-  useEffect(() => { if (intent && intent.compose && boxRef.current) boxRef.current.focus(); }, [intent]);
-
-  useEffect(() => {
-    if (!file) { setPreview(null); return undefined; }
-    const u = URL.createObjectURL(file);
-    setPreview(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -192,31 +184,39 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
     if (rows.length) {
       const l = await supabase.from('post_likes').select('post_id').eq('user_id', user.id).in('post_id', rows.map((r) => r.id));
       setLiked((prev) => new Set([...(cursor ? prev : []), ...(l.data || []).map((x) => x.post_id)]));
+      const rp = await supabase.from('post_reposts').select('post_id').eq('user_id', user.id).in('post_id', rows.map((r) => r.id));
+      setReposted((prev) => new Set([...(cursor ? prev : []), ...(rp.data || []).map((x) => x.post_id)]));
     }
     setLoading(false);
   }, [tab, connKey, user.id, ensurePeople]);
 
   useEffect(() => { fetchPage(null); }, [fetchPage]);
 
-  const publish = async () => {
-    const body = text.trim();
-    if (!body && !file) return;
-    setPosting(true);
-    setErr('');
+  const onRepost = async (p) => {
+    const add = !reposted.has(p.id);
+    const flip = (on) => {
+      setReposted((st) => { const n = new Set(st); if (on) n.add(p.id); else n.delete(p.id); return n; });
+      setPosts((arr) => arr.map((x) => (x.id === p.id ? { ...x, repost_count: Math.max(0, (x.repost_count || 0) + (on ? 1 : -1)) } : x)));
+    };
+    flip(add);
+    const { error } = add
+      ? await supabase.from('post_reposts').insert({ post_id: p.id, user_id: user.id })
+      : await supabase.from('post_reposts').delete().eq('post_id', p.id).eq('user_id', user.id);
+    if (error) {
+      flip(!add);
+      setNotice(/does not exist|schema cache|relation/i.test(error.message) ? 'Reposts are not set up yet. Run supabase/phase19_username_reposts.sql in the Supabase SQL Editor.' : feedError(error));
+    } else if (add) setNotice('Reposted to your profile');
+  };
+
+  const onShare = async (p, author) => {
+    const link = window.location.origin;
+    const text = `${author?.full_name || 'A member'} on Connections: ${(p.body || 'Check out this post').slice(0, 120)}`;
     try {
-      const isVid = isVideoFile(file);
-      const image_url = file && !isVid ? await uploadImage(user.id, 'post', file, 1280) : null;
-      const video_url = file && isVid ? await uploadVideo(user.id, 'post', file) : null;
-      const { data, error } = await supabase.from('posts').insert({ author_id: user.id, body: body || null, image_url, video_url }).select().single();
-      if (error) throw error;
-      await ensurePeople([user.id]);
-      setPosts((p) => [data, ...p]);
-      setText('');
-      setFile(null);
+      if (navigator.share) await navigator.share({ title: 'Connections', text, url: link });
+      else { await navigator.clipboard.writeText(`${text} ${link}`); setNotice('Link copied'); }
     } catch (e) {
-      setErr(feedError(e));
+      if (e && e.name !== 'AbortError') setNotice(link);
     }
-    setPosting(false);
   };
 
   const applyLike = (p, add) => {
@@ -250,43 +250,8 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
   return (
     <div className="d-feed">
       <h2 className="d-title">Feed</h2>
-      <p className="d-sub">Share updates and see what your network is up to.</p>
 
       <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
-
-      <section className="d-compose">
-        <div className="d-compose-top">
-          <Avatar url={avatarUrl} name={name} />
-          <textarea
-            ref={boxRef}
-            rows={2}
-            maxLength={2000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="What's on your mind?"
-          />
-        </div>
-        {preview && (
-          <div className="d-compose-prev">
-            {isVideoFile(file) ? <video src={preview} controls playsInline muted /> : <img src={preview} alt="" />}
-            <button className="d-icon" onClick={() => setFile(null)} aria-label="Remove attachment"><X size={16} /></button>
-          </div>
-        )}
-        <div className="d-compose-bar">
-          <label className="d-chip">
-            <ImagePlus size={16} /> Photo / Video
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
-              hidden
-              onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) setFile(f); e.target.value = ''; }}
-            />
-          </label>
-          <button className="btn btn-primary d-small solid" onClick={publish} disabled={posting || (!text.trim() && !file)}>
-            {posting ? 'Posting…' : 'Post'}
-          </button>
-        </div>
-      </section>
 
       <div className="d-tabsbar" role="tablist">
         {[['everyone', 'Everyone'], ['connections', 'Connections']].map(([id, label]) => (
@@ -304,7 +269,7 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
         {!loading && !err && posts.length === 0 && (
           <div className="d-empty">
             <Newspaper size={22} />
-            <p>{tab === 'connections' ? 'No posts from your connections yet.' : 'No posts yet. Be the first to share something.'}</p>
+            <p>{tab === 'connections' ? 'No posts from your connections yet.' : 'No posts yet. Add yours from your profile.'}</p>
           </div>
         )}
         {posts.map((p) => (
@@ -314,6 +279,9 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
             me={user.id}
             people={people}
             liked={liked.has(p.id)}
+            reposted={reposted.has(p.id)}
+            onRepost={onRepost}
+            onShare={onShare}
             onLike={onLike}
             onDelete={onDelete}
             onReport={onReport}
