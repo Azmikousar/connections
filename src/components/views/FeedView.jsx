@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Trash2, Flag, X, Send, Newspaper, Repeat2, Share2 } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Flag, X, Send, Newspaper, Repeat2, Share2, Film, UserPlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import StoriesBar from '../Stories.jsx';
 import { useConnections } from '../People.jsx';
@@ -24,7 +24,7 @@ function ago(iso) {
 }
 
 /* ---------- One post ---------- */
-function PostCard({ p, me, people, liked, reposted, onRepost, onShare, onLike, onDelete, onReport, onComments, ensurePeople }) {
+function PostCard({ p, me, people, conn, liked, reposted, onRepost, onShare, onLike, onDelete, onReport, onComments, ensurePeople }) {
   const author = people[p.author_id];
   const mine = p.author_id === me;
   const [open, setOpen] = useState(false);
@@ -80,8 +80,12 @@ function PostCard({ p, me, people, liked, reposted, onRepost, onShare, onLike, o
         <Avatar url={author?.avatar_url} name={author?.full_name || 'Member'} />
         <div className="d-post-who">
           <b>{author?.full_name || 'Member'}</b>
-          <small>{ago(p.created_at)}</small>
+          <small>{author?.username ? `@${author.username} · ` : ''}{ago(p.created_at)}</small>
         </div>
+        {!mine && conn.rel(p.author_id).state === 'none' && (
+          <button className="d-post-connect" onClick={() => conn.connect(p.author_id)}><UserPlus size={14} /> Connect</button>
+        )}
+        {!mine && conn.rel(p.author_id).state === 'sent' && <span className="d-post-connect done">Requested</span>}
         {mine ? (
           <button className="d-icon" onClick={() => window.confirm('Delete this post?') && onDelete(p)} aria-label="Delete post"><Trash2 size={16} /></button>
         ) : (
@@ -138,12 +142,11 @@ function PostCard({ p, me, people, liked, reposted, onRepost, onShare, onLike, o
 }
 
 /* ---------- Feed ---------- */
-export default function FeedView({ user, name, avatarUrl }) {
+export default function FeedView({ user, name, avatarUrl, go }) {
   const conn = useConnections(user.id);
   const connIds = conn.rows.filter((r) => r.status === 'accepted').map((r) => (r.requester_id === user.id ? r.addressee_id : r.requester_id));
   const connKey = connIds.slice().sort().join(',');
 
-  const [tab, setTab] = useState('everyone');
   const [posts, setPosts] = useState([]);
   const [people, setPeople] = useState({});
   const [liked, setLiked] = useState(new Set());
@@ -164,15 +167,15 @@ export default function FeedView({ user, name, avatarUrl }) {
   const ensurePeople = useCallback(async (ids) => {
     const need = [...new Set(ids)].filter((id) => id && !peopleRef.current[id]);
     if (!need.length) return;
-    const { data } = await supabase.from('profiles').select('id,full_name,avatar_url').in('id', need);
-    (data || []).forEach((x) => { peopleRef.current[x.id] = x; });
+    let r = await supabase.from('profiles').select('id,full_name,avatar_url,username').in('id', need);
+    if (r.error) r = await supabase.from('profiles').select('id,full_name,avatar_url').in('id', need);
+    (r.data || []).forEach((x) => { peopleRef.current[x.id] = x; });
     setPeople({ ...peopleRef.current });
   }, []);
 
   const fetchPage = useCallback(async (cursor) => {
     setLoading(true);
     let q = supabase.from('posts').select('*').order('created_at', { ascending: false }).limit(PAGE);
-    if (tab === 'connections') q = q.in('author_id', [user.id, ...(connKey ? connKey.split(',') : [])]);
     if (cursor) q = q.lt('created_at', cursor);
     const { data, error } = await q;
     if (error) { setErr(feedError(error)); setLoading(false); return; }
@@ -188,7 +191,7 @@ export default function FeedView({ user, name, avatarUrl }) {
       setReposted((prev) => new Set([...(cursor ? prev : []), ...(rp.data || []).map((x) => x.post_id)]));
     }
     setLoading(false);
-  }, [tab, connKey, user.id, ensurePeople]);
+  }, [user.id, ensurePeople]);
 
   useEffect(() => { fetchPage(null); }, [fetchPage]);
 
@@ -249,17 +252,12 @@ export default function FeedView({ user, name, avatarUrl }) {
 
   return (
     <div className="d-feed">
-      <h2 className="d-title">Feed</h2>
+      <div className="d-feed-top">
+        <h2 className="d-title">Feed</h2>
+        <button className="d-feed-reels" onClick={() => go('reels')}><Film size={16} /> Reels</button>
+      </div>
 
       <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
-
-      <div className="d-tabsbar" role="tablist">
-        {[['everyone', 'Everyone'], ['connections', 'Connections']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
 
       {err && <p className="msg error d-gap">{err}</p>}
       {notice && <p className="msg info d-gap">{notice}</p>}
@@ -269,7 +267,7 @@ export default function FeedView({ user, name, avatarUrl }) {
         {!loading && !err && posts.length === 0 && (
           <div className="d-empty">
             <Newspaper size={22} />
-            <p>{tab === 'connections' ? 'No posts from your connections yet.' : 'No posts yet. Add yours from your profile.'}</p>
+            <p>No posts yet. Add yours from your profile.</p>
           </div>
         )}
         {posts.map((p) => (
@@ -278,6 +276,7 @@ export default function FeedView({ user, name, avatarUrl }) {
             p={p}
             me={user.id}
             people={people}
+            conn={conn}
             liked={liked.has(p.id)}
             reposted={reposted.has(p.id)}
             onRepost={onRepost}
