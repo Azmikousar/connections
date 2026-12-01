@@ -244,7 +244,7 @@ export default function Dashboard({ session }) {
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
     screen = <ProfileView key={intent && intent.create ? 'create' : 'p'} intent={intent} user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
-  else if (view === 'reels') screen = <ReelsView user={user} onClose={() => go('feed')} onToast={setToast} />;
+  else if (view === 'reels') screen = <ReelsView key={intent && intent.startId ? intent.startId : 'r'} startId={intent && intent.startId} user={user} onClose={() => go('feed')} onToast={setToast} />;
   else if (view === 'settings') screen = <SettingsView user={user} name={name} onSoon={onSoon} go={go} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
 
