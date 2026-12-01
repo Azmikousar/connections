@@ -682,3 +682,11 @@ a.d-row { text-decoration: none; }
 .d-pcard2-acts { display: flex; gap: 18px; padding: 0 12px; color: var(--purple-800); font-weight: 700; }
 .d-pcard2-acts span { display: inline-flex; align-items: center; gap: 6px; }
 .d-pcard2 .d-post-cap { padding: 0 12px; }
+
+/* media fits its own shape */
+.d-feedvid { background: var(--purple-50); border-radius: 14px; overflow: hidden; display: grid; }
+.d-feedvid video { width: 100%; height: auto; aspect-ratio: auto; max-height: 78vh; object-fit: contain; background: var(--purple-50); display: block; margin: 0 auto; }
+.d-feedvid-bar { display: grid; place-items: center; padding: 4px 0; background: var(--purple-50); color: var(--purple-600); border: none; width: 100%; cursor: pointer; }
+.d-post-img { width: 100%; height: auto; max-height: 78vh; object-fit: contain; background: var(--purple-50); }
+.d-feed-reels { padding: 6px 14px; font-size: 20px; line-height: 1; background: var(--purple-50); border: 1px solid var(--purple-100); }
+.d-pcard2 img, .d-pcard2 video { height: auto; background: #fff; }
