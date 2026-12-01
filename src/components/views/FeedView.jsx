@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Flag, X, Send, Newspaper, Repeat2, Share2, UserPlus } from 'lucide-react';
+import { Heart, MessageCircle, Flag, X, Send, Newspaper, Repeat2, Share2, UserPlus, ChevronUp, Check } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import StoriesBar from '../Stories.jsx';
 import { useConnections } from '../People.jsx';
@@ -44,7 +44,7 @@ function FeedVideo({ src, onReels }) {
         onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
         onTouchEnd={(e) => { if (y0.current !== null && y0.current - e.changedTouches[0].clientY > 40) onReels(); y0.current = null; }}
       >
-        🎬 Swipe up for Reels
+        <ChevronUp size={18} />
       </button>
     </div>
   );
@@ -123,10 +123,17 @@ function PostCard({ p, me, people, conn, likers, liked, reposted, onRepost, onSh
           <b>{author?.username || author?.full_name || 'Member'}</b>
           <small>{author?.username ? `${author.full_name || ''} · ` : ''}{ago(p.created_at)}</small>
         </div>
-        {!mine && conn.rel(p.author_id).state === 'none' && (
-          <button className="d-post-connect" onClick={() => conn.connect(p.author_id)}><UserPlus size={14} /> Connect</button>
-        )}
-        {!mine && conn.rel(p.author_id).state === 'sent' && <span className="d-post-connect done">Requested</span>}
+        {!mine && (() => {
+          const r = conn.rel(p.author_id);
+          if (r.state === 'none') return <button className="d-post-connect" onClick={() => conn.connect(p.author_id)}><UserPlus size={14} /> Follow</button>;
+          if (r.state === 'received') return <button className="d-post-connect" onClick={() => conn.accept(r.id)}><UserPlus size={14} /> Follow back</button>;
+          if (r.state === 'sent') return <span className="d-post-connect done">Requested</span>;
+          return (
+            <button className="d-post-connect done" onClick={() => window.confirm('Unfollow and remove this connection?') && conn.remove(r.id)}>
+              <Check size={14} /> Following
+            </button>
+          );
+        })()}
         {!mine && (
           <button className="d-icon" onClick={() => window.confirm('Report this post as inappropriate?') && onReport(p)} aria-label="Report post"><Flag size={16} /></button>
         )}
@@ -300,7 +307,7 @@ export default function FeedView({ user, name, avatarUrl, go }) {
     <div className="d-feed">
       <div className="d-feed-top">
         <h2 className="d-title">Feed</h2>
-        <button className="d-feed-reels" onClick={() => go('reels')}>🎬 Reels</button>
+        <button className="d-feed-reels" aria-label="Reels" onClick={() => go('reels')}><span aria-hidden="true">📽️</span></button>
       </div>
 
       <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
