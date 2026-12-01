@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, Repeat2, Share2, X, Volume2, VolumeX, UserPlus, Check, Film } from 'lucide-react';
+import { Heart, Repeat2, Share2, X, Volume2, VolumeX, UserPlus, Check } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useConnections } from '../People.jsx';
 import Avatar from '../Avatar.jsx';
@@ -66,7 +66,7 @@ function Reel({ p, author, me, liked, reposted, rel, muted, setMuted, onLike, on
   );
 }
 
-export default function ReelsView({ user, onClose, onToast }) {
+export default function ReelsView({ user, onClose, onToast, startId }) {
   const conn = useConnections(user.id);
   const [reels, setReels] = useState([]);
   const [people, setPeople] = useState({});
@@ -86,7 +86,12 @@ export default function ReelsView({ user, onClose, onToast }) {
     setLoading(true);
     let q = supabase.from('posts').select('*').not('video_url', 'is', null).order('created_at', { ascending: false }).limit(PAGE);
     if (cursor.current) q = q.lt('created_at', cursor.current);
-    const { data, error } = await q;
+    let { data, error } = await q;
+    if (!error && startId && !cursor.current) {
+      // the video you tapped plays first, then the rest back to back
+      const first = await supabase.from('posts').select('*').eq('id', startId).not('video_url', 'is', null).maybeSingle();
+      if (first.data) data = [first.data, ...(data || []).filter((x) => x.id !== startId)];
+    }
     if (error) {
       setErr(/video_url|does not exist|schema cache/i.test(error.message)
         ? 'Reels are not set up yet. Run supabase/phase18_stories_video.sql in the Supabase SQL Editor.' : error.message);
@@ -95,7 +100,7 @@ export default function ReelsView({ user, onClose, onToast }) {
     const rows = data || [];
     setMore(rows.length === PAGE);
     if (rows.length) {
-      cursor.current = rows[rows.length - 1].created_at;
+      cursor.current = [...rows].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).pop().created_at;
       const ps = await loadPeople([...new Set(rows.map((r) => r.author_id))]);
       setPeople((m) => { const n = { ...m }; ps.forEach((x) => { n[x.id] = x; }); return n; });
       const ids = rows.map((r) => r.id);
@@ -106,10 +111,10 @@ export default function ReelsView({ user, onClose, onToast }) {
       setLiked((s) => new Set([...s, ...(l.data || []).map((x) => x.post_id)]));
       setReposted((s) => new Set([...s, ...(rp.data || []).map((x) => x.post_id)]));
     }
-    setReels((a) => [...a, ...rows]);
+    setReels((a) => [...a, ...rows.filter((r) => !a.some((x) => x.id === r.id))]);
     setLoading(false);
     busy.current = false;
-  }, [user.id]);
+  }, [user.id, startId]);
 
   useEffect(() => { fetchMore(); }, [fetchMore]);
 
@@ -156,7 +161,7 @@ export default function ReelsView({ user, onClose, onToast }) {
       <h2 className="d-reels-title">Reels</h2>
       {err && <p className="d-reels-msg">{err}</p>}
       {!err && !loading && reels.length === 0 && (
-        <div className="d-reels-msg"><Film size={30} /><p>No reels yet. Post a video from your profile and it shows up here for everyone.</p></div>
+        <div className="d-reels-msg"><span style={{ fontSize: 34 }}>🎬</span><p>No reels yet. Post a video from your profile and it shows up here for everyone.</p></div>
       )}
       <div className="d-reels-scroll">
         {reels.map((p) => (
