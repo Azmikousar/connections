@@ -24,7 +24,7 @@ import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
-import AiHubView from './views/AiHubView.jsx';
+
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
