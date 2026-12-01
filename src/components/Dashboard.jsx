@@ -24,6 +24,7 @@ import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
+import AiHubView from './views/AiHubView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
 import '../dashboard.css';
@@ -162,7 +163,7 @@ export default function Dashboard({ session }) {
   }, [toast]);
 
   const name = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'there';
-  const completion = 40 + (name && name !== user.email?.split('@')[0] ? 30 : 0) + (profile?.bio ? 30 : 0);
+  const completion = 20 + (name && name !== user.email?.split('@')[0] ? 20 : 0) + (profile?.bio ? 20 : 0) + (profile?.avatar_url ? 20 : 0) + (profile?.headline ? 10 : 0) + (profile?.location ? 10 : 0);
 
   const go = (id, opts = null) => {
     let target = id;
@@ -234,13 +235,14 @@ export default function Dashboard({ session }) {
   else if (view === 'referrals') screen = <ReferralsView user={user} onToast={setToast} />;
   else if (view === 'membership') screen = <MembershipView user={user} go={go} onToast={setToast} />;
   else if (view === 'admin') screen = <AdminView user={user} />;
+  else if (view === 'ai') screen = <AiHubView go={go} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
-    screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} />;
+    screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
 
   const sideNav = (
