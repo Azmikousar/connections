@@ -599,3 +599,17 @@ a.d-row { text-decoration: none; }
 .d-story-pick span { display: inline-flex; align-items: center; gap: 6px; }
 .d-story-pick img, .d-story-pick video { width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; }
 .d-settings { display: grid; gap: 14px; }
+
+/* instagram-style profile bar & grid */
+.d-me-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.d-me-handle { margin: 0; font-size: 20px; font-weight: 800; color: var(--purple-800); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-me-barbtn { background: none; border: none; color: var(--purple-800); padding: 6px; cursor: pointer; display: grid; place-items: center; }
+.d-me-avwrap { position: relative; flex-shrink: 0; }
+.d-me-plus { position: absolute; right: 0; bottom: 2px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid #fff; background: var(--purple-600); color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.d-me-stat b { font-size: 19px; }
+.d-me-stat span { font-size: 12.5px; }
+.d-me-tabs button { padding: 10px; }
+.d-me-grid { gap: 2px; }
+.d-me-tile { aspect-ratio: 3 / 4; border-radius: 0; }
+.d-act { white-space: nowrap; }
+.d-post-actions { flex-wrap: wrap; }
