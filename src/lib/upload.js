@@ -49,3 +49,39 @@ export async function uploadImage(userId, kind, file, maxDim) {
   }
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
+
+const VIDEO_MAX = 50 * 1024 * 1024;
+
+function videoDuration(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(v.duration); };
+    v.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    v.src = url;
+  });
+}
+
+export const isVideoFile = (f) => !!f && /^video\//.test(f.type);
+
+// Uploads a video as-is (cannot be shrunk on the phone). maxSeconds is optional (stories).
+export async function uploadVideo(userId, kind, file, maxSeconds) {
+  const ext = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[file.type];
+  if (!ext) throw new Error('Please choose an MP4, MOV or WebM video.');
+  if (file.size > VIDEO_MAX) throw new Error('That video is too large (max 50 MB).');
+  if (maxSeconds) {
+    const d = await videoDuration(file);
+    if (d && d > maxSeconds + 0.5) throw new Error(`Stories can be up to ${maxSeconds} seconds long.`);
+  }
+  const path = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from('media').upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+  if (error) {
+    throw new Error(
+      /mime|not supported|exceeded|too large|size/i.test(error.message)
+        ? 'Video uploads are not enabled yet. Run supabase/phase18_stories_video.sql in the Supabase SQL Editor.'
+        : error.message
+    );
+  }
+  return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
