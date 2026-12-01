@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FaInstagram, FaYoutube, FaLinkedinIn } from 'react-icons/fa';
 import {
-  Camera, MapPin, Link2, Pencil, Share2, Plus, Heart, MessageCircle, Image as ImageIcon, X, Trash2, Play,
+  Camera, MapPin, Link2, Pencil, Share2, Plus, Heart, MessageCircle, Image as ImageIcon, X, Trash2, Play, Menu,
+  Repeat2, LayoutGrid, Film, CircleDot,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { uploadImage } from '../../lib/upload';
+import { uploadImage, uploadVideo, isVideoFile } from '../../lib/upload';
+import { AddStory } from '../Stories.jsx';
 import { safeUrl } from '../../lib/util';
 import Avatar from '../Avatar.jsx';
 
@@ -34,7 +36,9 @@ function ago(iso) {
 }
 
 const profileError = (error) =>
-  /column .* does not exist|schema cache/i.test(error.message)
+  /username/i.test(error.message) && /column|schema cache/i.test(error.message)
+    ? 'Usernames are not set up yet. Run supabase/phase19_username_reposts.sql in the Supabase SQL Editor.'
+    : /column .* does not exist|schema cache/i.test(error.message)
     ? 'The new profile fields are not set up yet. Run supabase/phase17_profile.sql in the Supabase SQL Editor.'
     : /relation .* does not exist/i.test(error.message)
       ? 'The profiles table is missing. Run supabase/schema.sql in the Supabase SQL Editor.'
@@ -43,6 +47,7 @@ const profileError = (error) =>
 /* ---------- Edit form ---------- */
 function EditForm({ user, profile, name, onCancel, onSaved }) {
   const [f, setF] = useState({
+    username: profile?.username || '',
     full_name: profile?.full_name || user.user_metadata?.full_name || '',
     headline: profile?.headline || '',
     location: profile?.location || '',
@@ -81,10 +86,13 @@ function EditForm({ user, profile, name, onCancel, onSaved }) {
     for (const s of SOCIALS) {
       if (f[s.k].trim() && !socialUrl(s.base, f[s.k])) return setErr(`Check your ${s.label} link or username.`);
     }
+    const uname = f.username.trim().replace(/^@/, '').toLowerCase();
+    if (uname && !/^[a-z0-9._]{3,30}$/.test(uname)) return setErr('Username: 3–30 characters, letters, numbers, dots and underscores only.');
     setBusy(true);
     setErr('');
     const { error } = await supabase.from('profiles').upsert({
       id: user.id,
+      ...(uname ? { username: uname } : {}),
       full_name: f.full_name.trim(),
       headline: f.headline.trim() || null,
       location: f.location.trim() || null,
@@ -95,7 +103,7 @@ function EditForm({ user, profile, name, onCancel, onSaved }) {
       linkedin: f.linkedin.trim() || null,
     });
     setBusy(false);
-    if (error) return setErr(profileError(error));
+    if (error) return setErr(/profiles_username_key|duplicate key/i.test(error.message) ? 'That username is taken. Try another.' : profileError(error));
     onSaved(true);
   };
 
@@ -110,6 +118,8 @@ function EditForm({ user, profile, name, onCancel, onSaved }) {
         <span className="d-avatar-cam"><Camera size={14} /></span>
         <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={changePhoto} disabled={photoBusy} />
       </label>
+      <label className="d-field"><span>Username</span>
+        <input value={f.username} onChange={set('username')} placeholder="@yourname" maxLength={31} autoCapitalize="none" autoCorrect="off" /></label>
       <label className="d-field"><span>Full name</span>
         <input value={f.full_name} onChange={set('full_name')} placeholder="Your name" required maxLength={80} /></label>
       <label className="d-field"><span>Headline</span>
@@ -130,51 +140,146 @@ function EditForm({ user, profile, name, onCancel, onSaved }) {
   );
 }
 
+/* ---------- Create post (photo / video) ---------- */
+function CreatePost({ user, onClose, onDone, onToast }) {
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!file) { setPreview(null); return undefined; }
+    const u = URL.createObjectURL(file);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+
+  const post = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      const vid = isVideoFile(file);
+      const image_url = file && !vid ? await uploadImage(user.id, 'post', file, 1280) : null;
+      const video_url = file && vid ? await uploadVideo(user.id, 'post', file) : null;
+      const { error } = await supabase.from('posts').insert({ author_id: user.id, body: text.trim() || null, image_url, video_url });
+      if (error) throw error;
+      onToast('Posted');
+      onDone();
+      onClose();
+    } catch (e) {
+      setErr(/video_url|schema cache/i.test(e.message || '') ? 'Video posts are not set up yet. Run supabase/phase18_stories_video.sql in the Supabase SQL Editor.' : (e.message || 'Could not post.'));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="d-overlay center" onClick={onClose}>
+      <div className="d-sheet form" onClick={(e) => e.stopPropagation()}>
+        <div className="d-sheet-head">
+          <h3>New post</h3>
+          <button className="d-icon" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        </div>
+        <label className="d-story-pick">
+          {preview ? (isVideoFile(file) ? <video src={preview} controls playsInline muted /> : <img src={preview} alt="" />)
+            : <span><ImageIcon size={22} /> Choose a photo or video</span>}
+          <input type="file" hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+            onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) setFile(f); e.target.value = ''; }} />
+        </label>
+        <label className="d-field"><span>Caption</span>
+          <textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a caption…" /></label>
+        {err && <p className="msg error">{err}</p>}
+        <button className="btn btn-primary" disabled={busy || (!file && !text.trim())} onClick={post}>{busy ? 'Posting…' : 'Share'}</button>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Post viewer ---------- */
-function PostViewer({ p, name, avatar, onClose, onDelete }) {
+function PostViewer({ p, name, avatar, own, onClose, onDelete }) {
   return (
     <div className="d-overlay center" onClick={onClose}>
       <article className="d-sheet d-me-viewer" onClick={(e) => e.stopPropagation()}>
         <header className="d-me-vhead">
           <Avatar url={avatar} name={name} />
           <div className="d-me-vwho"><b>{name}</b><small>{ago(p.created_at)}</small></div>
-          <button className="d-icon" onClick={() => onDelete(p)} aria-label="Delete post"><Trash2 size={17} /></button>
+          {own && <button className="d-icon" onClick={() => onDelete(p)} aria-label="Delete post"><Trash2 size={17} /></button>}
           <button className="d-icon" onClick={onClose} aria-label="Close"><X size={19} /></button>
         </header>
         {p.image_url && <img src={p.image_url} alt="" />}
         {p.video_url && <video src={p.video_url} controls playsInline preload="metadata" />}
         {p.body && <p className="d-me-vbody">{p.body}</p>}
-        <footer><span><Heart size={15} /> {p.like_count || 0}</span><span><MessageCircle size={15} /> {p.comment_count || 0}</span></footer>
+        <footer>
+          <span><Heart size={15} /> {p.like_count || 0}</span>
+          <span><MessageCircle size={15} /> {p.comment_count || 0}</span>
+          <span><Repeat2 size={16} /> {p.repost_count || 0}</span>
+        </footer>
       </article>
     </div>
   );
 }
 
+const COLS = 'id,author_id,body,image_url,video_url,like_count,comment_count,repost_count,created_at';
+
+function Grid({ posts, onOpen, empty }) {
+  if (!posts) return <p className="d-sub">Loading…</p>;
+  if (posts.length === 0) return <div className="d-empty"><ImageIcon size={22} /><p>{empty}</p></div>;
+  return (
+    <div className="d-me-grid">
+      {posts.map((p) => (
+        <button key={p.id} className="d-me-tile" onClick={() => onOpen(p)} aria-label="Open post">
+          {p.image_url ? <img src={p.image_url} alt="" loading="lazy" />
+            : p.video_url ? <video src={`${p.video_url}#t=0.1`} preload="metadata" muted playsInline />
+              : <span>{p.body}</span>}
+          {p.video_url && <em className="d-me-play"><Play size={13} fill="currentColor" /></em>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Main ---------- */
-export default function ProfileView({ user, profile, name, completion, onSaved, go, onToast }) {
+export default function ProfileView({ user, profile, name, completion, onSaved, go, onToast, intent }) {
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState('posts');
   const [posts, setPosts] = useState(null);
+  const [reposts, setReposts] = useState(null);
+  const [conns, setConns] = useState(null);
   const [view, setView] = useState(null);
+  const [menu, setMenu] = useState(!!(intent && intent.create));
+  const [creating, setCreating] = useState(false);
+  const [storying, setStorying] = useState(false);
   const [err, setErr] = useState('');
 
+  const q = async (cols) =>
+    supabase.from('posts').select(cols).eq('author_id', user.id).order('created_at', { ascending: false }).limit(200);
+
   const loadPosts = useCallback(async () => {
-    let r = await supabase
-      .from('posts')
-      .select('id,body,image_url,video_url,like_count,comment_count,created_at')
-      .eq('author_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(200);
-    if (r.error && /video_url/i.test(r.error.message)) {
-      r = await supabase.from('posts').select('id,body,image_url,like_count,comment_count,created_at')
-        .eq('author_id', user.id).order('created_at', { ascending: false }).limit(200);
-    }
+    let r = await q(COLS);
+    if (r.error && /video_url|repost_count/i.test(r.error.message)) r = await q('id,author_id,body,image_url,like_count,comment_count,created_at');
     if (r.error) setErr(/does not exist|schema cache/i.test(r.error.message) ? 'Posts are not set up yet. Run supabase/phase5_feed.sql.' : r.error.message);
     else { setErr(''); setPosts(r.data || []); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
-  useEffect(() => { loadPosts(); }, [loadPosts]);
+
+  const loadReposts = useCallback(async () => {
+    const r = await supabase.from('post_reposts').select('post_id,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
+    if (r.error || !r.data.length) return setReposts([]);
+    const ids = r.data.map((x) => x.post_id);
+    const pp = await supabase.from('posts').select(COLS).in('id', ids);
+    const by = new Map((pp.data || []).map((x) => [x.id, x]));
+    setReposts(ids.map((id) => by.get(id)).filter(Boolean));
+  }, [user.id]);
+
+  const loadConns = useCallback(async () => {
+    const r = await supabase.from('connections').select('id', { count: 'exact', head: true })
+      .eq('status', 'accepted').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+    setConns(r.error ? 0 : r.count || 0);
+  }, [user.id]);
+
+  useEffect(() => { loadPosts(); loadReposts(); loadConns(); }, [loadPosts, loadReposts, loadConns]);
 
   const likes = (posts || []).reduce((s, p) => s + (p.like_count || 0), 0);
-  const comments = (posts || []).reduce((s, p) => s + (p.comment_count || 0), 0);
 
   const share = async () => {
     const link = profile?.referral_code ? `${window.location.origin}/?ref=${profile.referral_code}` : window.location.origin;
@@ -192,16 +297,19 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
     await supabase.from('posts').delete().eq('id', p.id);
     setView(null);
     loadPosts();
+    loadReposts();
   };
 
   const site = profile?.website ? safeUrl(profile.website) : null;
   const socials = SOCIALS.map((s) => ({ ...s, url: socialUrl(s.base, profile?.[s.k]) })).filter((s) => s.url);
+  const handle = profile?.username ? `@${profile.username}` : '@set-username';
 
   return (
     <div className="d-me">
-      <div className="d-me-top">
-        <h2 className="d-title">My profile</h2>
-        <button className="btn btn-primary d-small solid" onClick={() => go('feed', { compose: true })}><Plus size={16} /> New post</button>
+      <div className="d-me-bar">
+        <button className="d-me-barbtn" onClick={() => setMenu(true)} aria-label="Create"><Plus size={26} /></button>
+        <h2 className="d-me-handle">{handle}</h2>
+        <button className="d-me-barbtn" onClick={() => go('settings')} aria-label="Settings"><Menu size={24} /></button>
       </div>
 
       {editing ? (
@@ -215,11 +323,14 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
       ) : (
         <section className="d-me-card">
           <div className="d-me-head">
-            <span className="d-me-ring"><Avatar url={profile?.avatar_url} name={name} big /></span>
+            <span className="d-me-avwrap">
+              <span className="d-me-ring"><Avatar url={profile?.avatar_url} name={name} big /></span>
+              <button className="d-me-plus" onClick={() => setStorying(true)} aria-label="Add story"><Plus size={16} /></button>
+            </span>
             <div className="d-me-stats">
-              <div className="d-me-stat"><b>{posts ? posts.length : '–'}</b><span>Posts</span></div>
-              <div className="d-me-stat"><b>{posts ? likes : '–'}</b><span>Likes</span></div>
-              <div className="d-me-stat"><b>{posts ? comments : '–'}</b><span>Comments</span></div>
+              <div className="d-me-stat"><b>{posts ? posts.length : '–'}</b><span>posts</span></div>
+              <div className="d-me-stat"><b>{conns === null ? '–' : conns}</b><span>connections</span></div>
+              <div className="d-me-stat"><b>{posts ? likes : '–'}</b><span>likes</span></div>
             </div>
           </div>
 
@@ -252,28 +363,32 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
 
       {!editing && (
         <>
+          <div className="d-me-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === 'posts'} className={tab === 'posts' ? 'on' : ''} onClick={() => setTab('posts')} aria-label="Posts"><LayoutGrid size={22} /></button>
+            <button role="tab" aria-selected={tab === 'reposts'} className={tab === 'reposts' ? 'on' : ''} onClick={() => setTab('reposts')} aria-label="Reposts"><Repeat2 size={24} /></button>
+          </div>
           {err && <p className="msg error">{err}</p>}
-          {!posts && !err && <p className="d-sub">Loading…</p>}
-          {posts && posts.length === 0 && (
-            <div className="d-empty"><ImageIcon size={22} /><p>No posts yet. Share your first update.</p>
-              <button className="btn btn-primary d-small solid" onClick={() => go('feed', { compose: true })}>Create a post</button></div>
-          )}
-          {posts && posts.length > 0 && (
-            <div className="d-me-grid">
-              {posts.map((p) => (
-                <button key={p.id} className="d-me-tile" onClick={() => setView(p)} aria-label="Open post">
-                  {p.image_url ? <img src={p.image_url} alt="" loading="lazy" />
-                    : p.video_url ? <video src={`${p.video_url}#t=0.1`} preload="metadata" muted playsInline />
-                      : <span>{p.body}</span>}
-                  {p.video_url && <em className="d-me-play"><Play size={13} fill="currentColor" /></em>}
-                </button>
-              ))}
-            </div>
-          )}
+          {tab === 'posts'
+            ? <Grid posts={err ? [] : posts} onOpen={(p) => setView({ p, own: true })} empty="No posts yet. Tap + to share a photo or video." />
+            : <Grid posts={reposts} onOpen={(p) => setView({ p, own: p.author_id === user.id })} empty="Posts you repost from the feed show up here." />}
         </>
       )}
 
-      {view && <PostViewer p={view} name={name} avatar={profile?.avatar_url} onClose={() => setView(null)} onDelete={removePost} />}
+      {menu && (
+        <div className="d-overlay center" onClick={() => setMenu(false)}>
+          <div className="d-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="d-sheet-head"><h3>Create</h3>
+              <button className="d-icon" onClick={() => setMenu(false)} aria-label="Close"><X size={20} /></button></div>
+            <div className="d-sheet-grid">
+              <button onClick={() => { setMenu(false); setCreating(true); }}><span><Film size={22} /></span>Post</button>
+              <button onClick={() => { setMenu(false); setStorying(true); }}><span><CircleDot size={22} /></span>Story</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {creating && <CreatePost user={user} onClose={() => setCreating(false)} onDone={loadPosts} onToast={onToast} />}
+      {storying && <AddStory me={user.id} onClose={() => setStorying(false)} onAdded={() => onToast('Story added. Find it on the Feed page.')} />}
+      {view && <PostViewer p={view.p} own={view.own} name={name} avatar={profile?.avatar_url} onClose={() => setView(null)} onDelete={removePost} />}
     </div>
   );
 }
