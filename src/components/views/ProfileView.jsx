@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FaInstagram, FaYoutube, FaLinkedinIn } from 'react-icons/fa';
 import {
   Camera, MapPin, Link2, Pencil, Share2, Plus, Heart, MessageCircle, Image as ImageIcon, X, Trash2, Play, Menu,
-  Repeat2, LayoutGrid, Film, CircleDot,
+  Repeat2, LayoutGrid, Film, CircleDot, ArrowLeft,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { uploadImage, uploadVideo, isVideoFile } from '../../lib/upload';
@@ -195,26 +195,54 @@ function CreatePost({ user, onClose, onDone, onToast }) {
   );
 }
 
-/* ---------- Post viewer ---------- */
-function PostViewer({ p, name, avatar, own, onClose, onDelete }) {
+/* ---------- Posts, back to back (scroll up and down) ---------- */
+function PostsScroller({ posts, startId, me, profile, name, onClose, onDelete }) {
+  const startRef = useRef(null);
+  useEffect(() => { if (startRef.current) startRef.current.scrollIntoView({ block: 'start' }); }, []);
+  const [authors, setAuthors] = useState({});
+  useEffect(() => {
+    const ids = [...new Set(posts.map((p) => p.author_id).filter((id) => id && id !== me))];
+    if (!ids.length) return;
+    (async () => {
+      let r = await supabase.from('profiles').select('id,full_name,avatar_url,username').in('id', ids);
+      if (r.error) r = await supabase.from('profiles').select('id,full_name,avatar_url').in('id', ids);
+      const m = {};
+      (r.data || []).forEach((x) => { m[x.id] = x; });
+      setAuthors(m);
+    })();
+  }, [posts, me]);
+
   return (
-    <div className="d-overlay center" onClick={onClose}>
-      <article className="d-sheet d-me-viewer" onClick={(e) => e.stopPropagation()}>
-        <header className="d-me-vhead">
-          <Avatar url={avatar} name={name} />
-          <div className="d-me-vwho"><b>{name}</b><small>{ago(p.created_at)}</small></div>
-          {own && <button className="d-icon" onClick={() => onDelete(p)} aria-label="Delete post"><Trash2 size={17} /></button>}
-          <button className="d-icon" onClick={onClose} aria-label="Close"><X size={19} /></button>
-        </header>
-        {p.image_url && <img src={p.image_url} alt="" />}
-        {p.video_url && <video src={p.video_url} controls playsInline preload="metadata" />}
-        {p.body && <p className="d-me-vbody">{p.body}</p>}
-        <footer>
-          <span><Heart size={15} /> {p.like_count || 0}</span>
-          <span><MessageCircle size={15} /> {p.comment_count || 0}</span>
-          <span><Repeat2 size={16} /> {p.repost_count || 0}</span>
-        </footer>
-      </article>
+    <div className="d-pscroll" role="dialog" aria-label="Posts">
+      <div className="d-pscroll-bar">
+        <button className="d-me-barbtn" onClick={onClose} aria-label="Back"><ArrowLeft size={24} /></button>
+        <b>Posts</b>
+        <span style={{ width: 36 }} />
+      </div>
+      <div className="d-pscroll-list">
+        {posts.map((p) => {
+          const mine = p.author_id === me || !p.author_id;
+          const who = mine ? { full_name: name, avatar_url: profile?.avatar_url, username: profile?.username } : authors[p.author_id] || {};
+          const handle = who.username || who.full_name || 'Member';
+          return (
+            <article className="d-pcard2" key={p.id} ref={p.id === startId ? startRef : null}>
+              <header>
+                <Avatar url={who.avatar_url} name={who.full_name || 'Member'} />
+                <div className="d-pcard2-who"><b>{handle}</b><small>{ago(p.created_at)}</small></div>
+                {mine && <button className="d-icon" onClick={() => onDelete(p)} aria-label="Delete post"><Trash2 size={17} /></button>}
+              </header>
+              {p.image_url && <img src={p.image_url} alt="" loading="lazy" />}
+              {p.video_url && <video src={p.video_url} controls playsInline preload="metadata" />}
+              <div className="d-pcard2-acts">
+                <span><Heart size={21} /> {p.like_count || 0}</span>
+                <span><MessageCircle size={20} /> {p.comment_count || 0}</span>
+                <span><Repeat2 size={22} /> {p.repost_count || 0}</span>
+              </div>
+              {p.body && <p className="d-post-cap"><b>{handle}</b> {p.body}</p>}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -369,8 +397,8 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
           </div>
           {err && <p className="msg error">{err}</p>}
           {tab === 'posts'
-            ? <Grid posts={err ? [] : posts} onOpen={(p) => setView({ p, own: true })} empty="No posts yet. Tap + to share a photo or video." />
-            : <Grid posts={reposts} onOpen={(p) => setView({ p, own: p.author_id === user.id })} empty="Posts you repost from the feed show up here." />}
+            ? <Grid posts={err ? [] : posts} onOpen={(p) => setView({ p, list: posts })} empty="No posts yet. Tap + to share a photo or video." />
+            : <Grid posts={reposts} onOpen={(p) => setView({ p, list: reposts })} empty="Posts you repost from the feed show up here." />}
         </>
       )}
 
@@ -388,7 +416,7 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
       )}
       {creating && <CreatePost user={user} onClose={() => setCreating(false)} onDone={loadPosts} onToast={onToast} />}
       {storying && <AddStory me={user.id} onClose={() => setStorying(false)} onAdded={() => onToast('Story added. Find it on the Feed page.')} />}
-      {view && <PostViewer p={view.p} own={view.own} name={name} avatar={profile?.avatar_url} onClose={() => setView(null)} onDelete={removePost} />}
+      {view && <PostsScroller posts={view.list} startId={view.p.id} me={user.id} profile={profile} name={name} onClose={() => setView(null)} onDelete={removePost} />}
     </div>
   );
 }
