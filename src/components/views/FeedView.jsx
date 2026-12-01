@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heart, MessageCircle, Trash2, Flag, X, Send, Newspaper, Repeat2, Share2, Film, UserPlus } from 'lucide-react';
+import { Heart, MessageCircle, Flag, X, Send, Newspaper, Repeat2, Share2, UserPlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import StoriesBar from '../Stories.jsx';
 import { useConnections } from '../People.jsx';
@@ -23,8 +23,49 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+/* ---------- Video in the feed: autoplays muted, tap or swipe up opens Reels ---------- */
+function FeedVideo({ src, onReels }) {
+  const ref = useRef(null);
+  const y0 = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) el.play().catch(() => {}); else el.pause(); }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="d-feedvid">
+      <video ref={ref} src={src} muted loop playsInline preload="metadata" onClick={onReels} />
+      <button
+        className="d-feedvid-bar"
+        style={{ touchAction: 'none' }}
+        onClick={onReels}
+        onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => { if (y0.current !== null && y0.current - e.changedTouches[0].clientY > 40) onReels(); y0.current = null; }}
+      >
+        🎬 Swipe up for Reels
+      </button>
+    </div>
+  );
+}
+
+function LikedBy({ p, ids, people }) {
+  if (!p.like_count) return null;
+  const list = (ids || []).map((id) => people[id]).filter(Boolean);
+  if (!list.length) return <p className="d-likedby"><b>{p.like_count}</b> {p.like_count === 1 ? 'like' : 'likes'}</p>;
+  const first = list[0];
+  const nm = first.username || first.full_name || 'Member';
+  return (
+    <p className="d-likedby">
+      <span className="d-likestack">{list.slice(0, 3).map((x) => <Avatar key={x.id} url={x.avatar_url} name={x.full_name || 'Member'} />)}</span>
+      Liked by <b>{nm}</b>{p.like_count > 1 && <> and <b>others</b></>}
+    </p>
+  );
+}
+
 /* ---------- One post ---------- */
-function PostCard({ p, me, people, conn, liked, reposted, onRepost, onShare, onLike, onDelete, onReport, onComments, ensurePeople }) {
+function PostCard({ p, me, people, conn, likers, liked, reposted, onRepost, onShare, onLike, onReport, onComments, ensurePeople, onReels }) {
   const author = people[p.author_id];
   const mine = p.author_id === me;
   const [open, setOpen] = useState(false);
@@ -79,38 +120,38 @@ function PostCard({ p, me, people, conn, liked, reposted, onRepost, onShare, onL
       <header className="d-post-head">
         <Avatar url={author?.avatar_url} name={author?.full_name || 'Member'} />
         <div className="d-post-who">
-          <b>{author?.full_name || 'Member'}</b>
-          <small>{author?.username ? `@${author.username} · ` : ''}{ago(p.created_at)}</small>
+          <b>{author?.username || author?.full_name || 'Member'}</b>
+          <small>{author?.username ? `${author.full_name || ''} · ` : ''}{ago(p.created_at)}</small>
         </div>
         {!mine && conn.rel(p.author_id).state === 'none' && (
           <button className="d-post-connect" onClick={() => conn.connect(p.author_id)}><UserPlus size={14} /> Connect</button>
         )}
         {!mine && conn.rel(p.author_id).state === 'sent' && <span className="d-post-connect done">Requested</span>}
-        {mine ? (
-          <button className="d-icon" onClick={() => window.confirm('Delete this post?') && onDelete(p)} aria-label="Delete post"><Trash2 size={16} /></button>
-        ) : (
+        {!mine && (
           <button className="d-icon" onClick={() => window.confirm('Report this post as inappropriate?') && onReport(p)} aria-label="Report post"><Flag size={16} /></button>
         )}
       </header>
 
-      {p.body && <p className="d-post-body">{p.body}</p>}
       {p.image_url && <img className="d-post-img" src={p.image_url} alt="" loading="lazy" />}
-      {p.video_url && <video className="d-post-img d-post-video" src={p.video_url} controls playsInline preload="metadata" />}
+      {p.video_url && <FeedVideo src={p.video_url} onReels={() => onReels(p)} />}
 
       <footer className="d-post-actions">
         <button className={`d-act ${liked ? 'on' : ''}`} onClick={() => onLike(p)} aria-pressed={liked}>
-          <Heart size={18} fill={liked ? 'currentColor' : 'none'} /> {p.like_count > 0 ? p.like_count : 'Like'}
+          <Heart size={22} fill={liked ? 'currentColor' : 'none'} /> {p.like_count > 0 ? p.like_count : ''}
         </button>
         <button className={`d-act ${open ? 'on' : ''}`} onClick={toggle}>
-          <MessageCircle size={18} /> {p.comment_count > 0 ? p.comment_count : 'Comment'}
+          <MessageCircle size={21} /> {p.comment_count > 0 ? p.comment_count : ''}
         </button>
         <button className={`d-act ${reposted ? 'on' : ''}`} onClick={() => onRepost(p)} aria-pressed={reposted}>
-          <Repeat2 size={19} /> {p.repost_count > 0 ? p.repost_count : 'Repost'}
+          <Repeat2 size={23} /> {p.repost_count > 0 ? p.repost_count : ''}
         </button>
         <button className="d-act" onClick={() => onShare(p, author)}>
-          <Share2 size={17} /> Share
+          <Share2 size={20} />
         </button>
       </footer>
+
+      <LikedBy p={p} ids={likers} people={people} />
+      {p.body && <p className="d-post-cap"><b>{author?.username || author?.full_name || 'Member'}</b> {p.body}</p>}
 
       {open && (
         <div className="d-comments">
@@ -143,6 +184,7 @@ function PostCard({ p, me, people, conn, liked, reposted, onRepost, onShare, onL
 
 /* ---------- Feed ---------- */
 export default function FeedView({ user, name, avatarUrl, go }) {
+  const [likers, setLikers] = useState({});
   const conn = useConnections(user.id);
   const connIds = conn.rows.filter((r) => r.status === 'accepted').map((r) => (r.requester_id === user.id ? r.addressee_id : r.requester_id));
   const connKey = connIds.slice().sort().join(',');
@@ -187,6 +229,11 @@ export default function FeedView({ user, name, avatarUrl, go }) {
     if (rows.length) {
       const l = await supabase.from('post_likes').select('post_id').eq('user_id', user.id).in('post_id', rows.map((r) => r.id));
       setLiked((prev) => new Set([...(cursor ? prev : []), ...(l.data || []).map((x) => x.post_id)]));
+      const lk = await supabase.from('post_likes').select('post_id,user_id,created_at').in('post_id', rows.map((r) => r.id)).order('created_at', { ascending: false }).limit(600);
+      const map = {};
+      (lk.data || []).forEach((x) => { (map[x.post_id] = map[x.post_id] || []); if (map[x.post_id].length < 3) map[x.post_id].push(x.user_id); });
+      setLikers((prev) => ({ ...(cursor ? prev : {}), ...map }));
+      await ensurePeople(Object.values(map).flat());
       const rp = await supabase.from('post_reposts').select('post_id').eq('user_id', user.id).in('post_id', rows.map((r) => r.id));
       setReposted((prev) => new Set([...(cursor ? prev : []), ...(rp.data || []).map((x) => x.post_id)]));
     }
@@ -223,6 +270,11 @@ export default function FeedView({ user, name, avatarUrl, go }) {
   };
 
   const applyLike = (p, add) => {
+    setLikers((m) => {
+      const cur = (m[p.id] || []).filter((id) => id !== user.id);
+      return { ...m, [p.id]: add ? [user.id, ...cur].slice(0, 3) : cur };
+    });
+    ensurePeople([user.id]);
     setLiked((s) => { const n = new Set(s); if (add) n.add(p.id); else n.delete(p.id); return n; });
     setPosts((arr) => arr.map((x) => (x.id === p.id ? { ...x, like_count: Math.max(0, x.like_count + (add ? 1 : -1)) } : x)));
   };
@@ -234,12 +286,6 @@ export default function FeedView({ user, name, avatarUrl, go }) {
       ? await supabase.from('post_likes').insert({ post_id: p.id, user_id: user.id })
       : await supabase.from('post_likes').delete().eq('post_id', p.id).eq('user_id', user.id);
     if (error) { applyLike(p, !add); setNotice(feedError(error)); }
-  };
-
-  const onDelete = async (p) => {
-    const { error } = await supabase.from('posts').delete().eq('id', p.id);
-    if (error) return setNotice(feedError(error));
-    setPosts((arr) => arr.filter((x) => x.id !== p.id));
   };
 
   const onReport = async (p) => {
@@ -254,7 +300,7 @@ export default function FeedView({ user, name, avatarUrl, go }) {
     <div className="d-feed">
       <div className="d-feed-top">
         <h2 className="d-title">Feed</h2>
-        <button className="d-feed-reels" onClick={() => go('reels')}><Film size={16} /> Reels</button>
+        <button className="d-feed-reels" onClick={() => go('reels')}>🎬 Reels</button>
       </div>
 
       <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
@@ -282,7 +328,8 @@ export default function FeedView({ user, name, avatarUrl, go }) {
             onRepost={onRepost}
             onShare={onShare}
             onLike={onLike}
-            onDelete={onDelete}
+            likers={likers[p.id]}
+            onReels={(x) => go('reels', { startId: x.id })}
             onReport={onReport}
             onComments={onComments}
             ensurePeople={ensurePeople}
