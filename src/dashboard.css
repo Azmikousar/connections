@@ -652,3 +652,33 @@ a.d-row { text-decoration: none; }
 .d-me-head { margin-bottom: 4px; }
 .d-me-tabs button { padding: 8px; }
 @media (max-width: 699px) { .d-main { padding: 12px 16px 84px; } }
+
+/* instagram-like post parts */
+.d-post-actions { gap: 2px; border-top: none; padding-top: 4px; }
+.d-act { padding: 6px 10px 6px 4px; color: var(--purple-800); font-size: 15px; font-weight: 700; }
+.d-act.on { color: var(--purple-600); }
+.d-likedby { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--purple-800); flex-wrap: wrap; }
+.d-likedby b { font-weight: 800; }
+.d-likestack { display: inline-flex; }
+.d-likestack .avatar { width: 22px; height: 22px; font-size: 10px; border: 2px solid #fff; box-sizing: border-box; margin-left: -7px; }
+.d-likestack .avatar:first-child { margin-left: 0; }
+.d-post-cap { margin: 0; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.d-post-cap b { color: var(--purple-800); margin-right: 4px; }
+.d-feedvid { position: relative; border-radius: 14px; overflow: hidden; background: #0f0b1f; }
+.d-feedvid video { width: 100%; height: auto; max-height: 72vh; aspect-ratio: 4 / 5; object-fit: contain; display: block; background: #0f0b1f; }
+.d-feedvid-bar { display: block; width: 100%; padding: 7px; border: none; background: rgba(15,11,31,0.92); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.d-post-video { object-fit: contain; }
+.d-compose-prev video, .d-story-pick video { object-fit: contain; }
+
+/* profile: posts back to back */
+.d-pscroll { position: fixed; inset: 0; z-index: 60; background: #fff; display: flex; flex-direction: column; }
+.d-pscroll-bar { display: flex; align-items: center; justify-content: space-between; padding: max(8px, env(safe-area-inset-top)) 10px 8px; border-bottom: 1px solid #ece9f7; color: var(--purple-800); }
+.d-pscroll-list { flex: 1; overflow-y: auto; max-width: 560px; width: 100%; margin: 0 auto; }
+.d-pcard2 { display: grid; gap: 8px; padding-bottom: 18px; }
+.d-pcard2 header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 0; }
+.d-pcard2-who { flex: 1; min-width: 0; display: grid; }
+.d-pcard2 header small { color: var(--muted); }
+.d-pcard2 img, .d-pcard2 video { width: 100%; max-height: 78vh; object-fit: contain; background: #0f0b1f; display: block; }
+.d-pcard2-acts { display: flex; gap: 18px; padding: 0 12px; color: var(--purple-800); font-weight: 700; }
+.d-pcard2-acts span { display: inline-flex; align-items: center; gap: 6px; }
+.d-pcard2 .d-post-cap { padding: 0 12px; }
