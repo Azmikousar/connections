@@ -1,4 +1,4 @@
- import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Menu, Bell, Search, X, ChevronDown, Plus, Home as HomeIcon, Compass, MessageCircle,
   UserRound, LogOut, Check, User, Building2,
@@ -24,7 +24,7 @@ import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
-
+import AiHubView from './views/AiHubView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
@@ -186,7 +186,7 @@ export default function Dashboard({ session }) {
     setCreateOpen(false);
     if (a.to) return go(a.to);
     if (a.id === 'business' || a.id === 'service') return go('mybusiness', { create: a.id === 'business' });
-    if (a.id === 'post') return go('feed', { compose: true });
+    if (a.id === 'post') return go('profile', { create: true });
     if (a.id === 'job') return go('jobs', { post: true });
     if (a.id === 'event') return go('events', { create: true });
     if (a.id === 'product') {
@@ -224,7 +224,7 @@ export default function Dashboard({ session }) {
   else if (view === 'explore') screen = <ExploreView key={exploreType} user={user} initialType={exploreType} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
-  else if (view === 'feed') screen = <FeedView key={intent && intent.compose ? 'compose' : 'feed'} user={user} name={name} avatarUrl={profile?.avatar_url} intent={intent} />;
+  else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} />;
   else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
@@ -242,7 +242,7 @@ export default function Dashboard({ session }) {
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
-    screen = <ProfileView user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
+    screen = <ProfileView key={intent && intent.create ? 'create' : 'p'} intent={intent} user={user} profile={profile} name={name} completion={completion} onSaved={loadProfile} onSoon={onSoon} go={go} onToast={setToast} />;
   else if (view === 'settings') screen = <SettingsView user={user} name={name} onSoon={onSoon} go={go} />;
   else screen = <Placeholder section={byId[view]} go={go} />;
 
