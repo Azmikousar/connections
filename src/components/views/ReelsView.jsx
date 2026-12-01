@@ -12,7 +12,7 @@ async function loadPeople(ids) {
   return r.data || [];
 }
 
-function Reel({ p, author, me, liked, reposted, rel, muted, setMuted, onLike, onRepost, onShare, onConnect, active, setActive }) {
+function Reel({ p, author, me, liked, reposted, rel, muted, setMuted, onLike, onRepost, onShare, onConnect, onAccept, active, setActive }) {
   const ref = useRef(null);
   const box = useRef(null);
 
@@ -56,9 +56,10 @@ function Reel({ p, author, me, liked, reposted, rel, muted, setMuted, onLike, on
         <div className="d-reel-who">
           <Avatar url={author?.avatar_url} name={author?.full_name || 'Member'} />
           <b>{handle}</b>
-          {!mine && rel.state === 'none' && <button className="d-reel-connect" onClick={() => onConnect(p.author_id)}><UserPlus size={14} /> Connect</button>}
+          {!mine && rel.state === 'none' && <button className="d-reel-connect" onClick={() => onConnect(p.author_id)}><UserPlus size={14} /> Follow</button>}
+          {!mine && rel.state === 'received' && <button className="d-reel-connect" onClick={() => onAccept(rel.id)}><UserPlus size={14} /> Follow back</button>}
           {!mine && rel.state === 'sent' && <span className="d-reel-connect done">Requested</span>}
-          {!mine && rel.state === 'connected' && <span className="d-reel-connect done"><Check size={14} /> Connected</span>}
+          {!mine && rel.state === 'connected' && <span className="d-reel-connect done"><Check size={14} /> Following</span>}
         </div>
         {p.body && <p>{p.body}</p>}
       </div>
@@ -181,6 +182,7 @@ export default function ReelsView({ user, onClose, onToast, startId }) {
             onRepost={(x) => toggle(x, reposted, setReposted, 'repost_count', 'post_reposts')}
             onShare={onShare}
             onConnect={(id) => conn.connect(id)}
+            onAccept={(id) => conn.accept(id)}
           />
         ))}
         {loading && reels.length > 0 && <div className="d-reel loading">Loading…</div>}
