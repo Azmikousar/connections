@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, Trash2, Flag, ImagePlus, X, Send, Newspaper } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { uploadImage } from '../../lib/upload';
+import { uploadImage, uploadVideo, isVideoFile } from '../../lib/upload';
+import StoriesBar from '../Stories.jsx';
 import { useConnections } from '../People.jsx';
 import Avatar from '../Avatar.jsx';
 
@@ -91,6 +92,7 @@ function PostCard({ p, me, people, liked, onLike, onDelete, onReport, onComments
 
       {p.body && <p className="d-post-body">{p.body}</p>}
       {p.image_url && <img className="d-post-img" src={p.image_url} alt="" loading="lazy" />}
+      {p.video_url && <video className="d-post-img d-post-video" src={p.video_url} controls playsInline preload="metadata" />}
 
       <footer className="d-post-actions">
         <button className={`d-act ${liked ? 'on' : ''}`} onClick={() => onLike(p)} aria-pressed={liked}>
@@ -202,8 +204,10 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
     setPosting(true);
     setErr('');
     try {
-      const image_url = file ? await uploadImage(user.id, 'post', file, 1280) : null;
-      const { data, error } = await supabase.from('posts').insert({ author_id: user.id, body: body || null, image_url }).select().single();
+      const isVid = isVideoFile(file);
+      const image_url = file && !isVid ? await uploadImage(user.id, 'post', file, 1280) : null;
+      const video_url = file && isVid ? await uploadVideo(user.id, 'post', file) : null;
+      const { data, error } = await supabase.from('posts').insert({ author_id: user.id, body: body || null, image_url, video_url }).select().single();
       if (error) throw error;
       await ensurePeople([user.id]);
       setPosts((p) => [data, ...p]);
@@ -248,6 +252,8 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
       <h2 className="d-title">Feed</h2>
       <p className="d-sub">Share updates and see what your network is up to.</p>
 
+      <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
+
       <section className="d-compose">
         <div className="d-compose-top">
           <Avatar url={avatarUrl} name={name} />
@@ -262,16 +268,16 @@ export default function FeedView({ user, name, avatarUrl, intent }) {
         </div>
         {preview && (
           <div className="d-compose-prev">
-            <img src={preview} alt="" />
-            <button className="d-icon" onClick={() => setFile(null)} aria-label="Remove photo"><X size={16} /></button>
+            {isVideoFile(file) ? <video src={preview} controls playsInline muted /> : <img src={preview} alt="" />}
+            <button className="d-icon" onClick={() => setFile(null)} aria-label="Remove attachment"><X size={16} /></button>
           </div>
         )}
         <div className="d-compose-bar">
           <label className="d-chip">
-            <ImagePlus size={16} /> Photo
+            <ImagePlus size={16} /> Photo / Video
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
               hidden
               onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) setFile(f); e.target.value = ''; }}
             />
