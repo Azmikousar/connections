@@ -197,7 +197,8 @@ export default function StoriesBar({ user, name, avatarUrl }) {
     const ids = [...by.keys()];
     let pmap = {};
     if (ids.length) {
-      const p = await supabase.from('profiles').select('id,full_name,avatar_url').in('id', ids);
+      let p = await supabase.from('profiles').select('id,full_name,avatar_url,username').in('id', ids);
+      if (p.error) p = await supabase.from('profiles').select('id,full_name,avatar_url').in('id', ids);
       (p.data || []).forEach((x) => { pmap[x.id] = x; });
       const v = await supabase.from('story_views').select('story_id').eq('viewer_id', user.id).in('story_id', (data || []).map((s) => s.id));
       setSeen(new Set((v.data || []).map((x) => x.story_id)));
@@ -239,7 +240,7 @@ export default function StoriesBar({ user, name, avatarUrl }) {
               <button className={`d-story-ring has ${allSeen(g) ? 'seen' : ''}`} onClick={() => openAuthor(g.author)}>
                 <Avatar url={p?.avatar_url} name={p?.full_name || 'Member'} big />
               </button>
-              <span>{(p?.full_name || 'Member').split(' ')[0]}</span>
+              <span className="d-story-name">{p?.username || p?.full_name || 'Member'}</span>
             </div>
           );
         })}
