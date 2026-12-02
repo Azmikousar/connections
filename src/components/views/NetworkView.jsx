@@ -286,7 +286,7 @@ export default function NetworkView({ user, go, online, onChanged }) {
                   <span className="d-nw-avwrap">
                     <Avatar url={p.avatar_url} name={p.full_name || 'Member'} big />
                     {biz[p.id]?.verified && <i className="d-nw-verified"><Check size={12} strokeWidth={3} /></i>}
-                    {online && online.has(p.id) && <i className="d-nw-online" aria-label="Online" />}
+                    <i className={`d-nw-online ${online && online.has(p.id) ? '' : 'off'}`} aria-label={online && online.has(p.id) ? 'Online' : 'Offline'} />
                   </span>
                   <b>{p.full_name || 'Member'}</b>
                   <span className="d-nw-role">{p.headline || (p.username ? `@${p.username}` : 'Connections member')}</span>
