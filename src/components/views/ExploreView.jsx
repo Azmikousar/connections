@@ -7,10 +7,10 @@ import { useConnections, PersonCard } from '../People.jsx';
 
 const LIVE_TYPES = new Set(['businesses', 'services', 'people']);
 
-export default function ExploreView({ user, onAction, onOpen, initialType = 'businesses' }) {
+export default function ExploreView({ user, onAction, onOpen, initialType = 'businesses', initialQuery = '' }) {
   const cats = useCategories();
   const conn = useConnections(user.id);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [type, setType] = useState(initialType);
   const [categoryId, setCategoryId] = useState('');
   const [verified, setVerified] = useState(false);
