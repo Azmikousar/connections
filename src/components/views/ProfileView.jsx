@@ -364,7 +364,6 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
           <div className="pf-avatar">
             <span className="d-me-avwrap">
               <span className="d-me-ring"><Avatar url={profile?.avatar_url} name={name} big /></span>
-              <button className="pf-cam" onClick={() => setEditing(true)} aria-label="Change photo"><Camera size={14} /></button>
               <button className="pf-story" onClick={() => setStorying(true)} aria-label="Add story"><Plus size={13} /></button>
             </span>
           </div>
