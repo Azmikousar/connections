@@ -48,6 +48,18 @@ export default function Dashboard({ session }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [online, setOnline] = useState(() => new Set());
+
+  // who is using the app right now (Realtime presence)
+  useEffect(() => {
+    let ch;
+    try {
+      ch = supabase.channel('online-users', { config: { presence: { key: user.id } } });
+      ch.on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(ch.presenceState()))));
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }); });
+    } catch { /* presence is optional */ }
+    return () => { if (ch) supabase.removeChannel(ch); };
+  }, [user.id]);
   const [exploreType, setExploreType] = useState('businesses');
   const [intent, setIntent] = useState(null);
   const [bizId, setBizId] = useState(null);
@@ -226,7 +238,7 @@ export default function Dashboard({ session }) {
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
   else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} go={go} />;
-  else if (view === 'network') screen = <NetworkView user={user} go={go} onChanged={refreshRequests} />;
+  else if (view === 'network') screen = <NetworkView user={user} go={go} online={online} onChanged={refreshRequests} />;
   else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
