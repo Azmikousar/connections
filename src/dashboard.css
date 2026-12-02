@@ -1179,3 +1179,24 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 .pf-top .d-me-grid { gap: 6px; }
 .pf-top .d-me-tile { aspect-ratio: 1; border-radius: 12px; }
 .d-tabs { border-radius: 22px 22px 0 0; }
+
+/* ===== Profile v2: dark purple header, aligned avatar ===== */
+.d-body.pf-top { background: radial-gradient(ellipse 70% 200px at 100% 0, rgba(192,132,252,0.55), rgba(192,132,252,0) 70%), linear-gradient(180deg, #4c1d95 0, #6d28d9 150px, #8b5cf6 250px, rgba(139,92,246,0) 340px) no-repeat; }
+.pf-top .d-top .d-icon, .pf-top .d-top .d-ws-btn { background: #fff; border-color: #fff; }
+.pf-brand { margin: 0 0 58px; }
+.pf-brand h1 { font-size: 26px; font-weight: 900; letter-spacing: 6px; color: #fff; text-indent: 6px; }
+.pf-brand p { margin: 3px 0 0; font-size: 10px; font-weight: 700; letter-spacing: 1.6px; color: rgba(255,255,255,0.85); }
+.pf-brand i { display: none; }
+.pf-avatar { display: flex; justify-content: center; width: 100%; }
+.pf-avatar .d-me-avwrap { display: block; width: 98px; height: 98px; flex: none; }
+.pf-cam { right: 0; bottom: 0; }
+.pf-story { left: 0; bottom: 0; }
+.pf-card { padding-top: 0; }
+.pf-corner { top: 12px; right: 12px; }
+.pf-name { justify-content: center; }
+.d-body.pf-top .d-main { padding-top: 0; }
+
+/* ===== Home: header merged into hero ===== */
+.d-body.hm-top { background: radial-gradient(ellipse 80% 220px at 100% 0, rgba(167,139,250,0.5), rgba(167,139,250,0) 70%), linear-gradient(180deg, #eadfff 0, #f3ecff 240px, rgba(252,250,255,0) 340px) no-repeat; }
+.d-body.hm-top .d-hm-hero { background: transparent; border-radius: 0; padding-top: 2px; overflow: visible; }
+.d-body.hm-top .d-main { padding-top: 0; }
