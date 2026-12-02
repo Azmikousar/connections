@@ -29,18 +29,31 @@ const Spark4 = () => (
 );
 
 const Compass = () => (
-  <svg viewBox="0 0 160 140" className="d-ex-compass" aria-hidden="true">
+  <svg viewBox="0 0 190 170" className="d-ex-compass" aria-hidden="true">
     <defs>
-      <linearGradient id="exr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B58CFF" /><stop offset="1" stopColor="#4A16B0" /></linearGradient>
-      <radialGradient id="exf" cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#DCCBFF" /></radialGradient>
-      <radialGradient id="exg" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#B794FF" stopOpacity=".55" /><stop offset="1" stopColor="#B794FF" stopOpacity="0" /></radialGradient>
+      <linearGradient id="exr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C4A2FF" /><stop offset=".5" stopColor="#7C3AED" /><stop offset="1" stopColor="#3B0F8C" /></linearGradient>
+      <linearGradient id="exd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5B21B6" /><stop offset="1" stopColor="#2A0A6B" /></linearGradient>
+      <radialGradient id="exf" cx="38%" cy="30%" r="80%"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#E3D6FF" /></radialGradient>
+      <radialGradient id="exg" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#B794FF" stopOpacity=".6" /><stop offset="1" stopColor="#B794FF" stopOpacity="0" /></radialGradient>
+      <linearGradient id="exo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#DDD0FF" stopOpacity="0" /><stop offset=".4" stopColor="#C9B0FF" /><stop offset="1" stopColor="#fff" /></linearGradient>
     </defs>
-    <circle cx="92" cy="68" r="64" fill="url(#exg)" />
-    <ellipse cx="62" cy="84" rx="58" ry="20" fill="none" stroke="#C7A9FF" strokeWidth="2" transform="rotate(-18 62 84)" />
-    <circle cx="96" cy="68" r="50" fill="url(#exr)" /><circle cx="96" cy="68" r="42" fill="url(#exf)" />
-    <g stroke="#6D2DD9" strokeWidth="1.4" opacity=".5">{[0, 45, 90, 135].map((r) => <line key={r} x1="96" y1="30" x2="96" y2="36" transform={`rotate(${r} 96 68)`} />)}</g>
-    <path d="M96 68 120 38 108 76z" fill="#5B1FC9" /><path d="M96 68 72 98 84 60z" fill="#A98BFA" /><circle cx="96" cy="68" r="4" fill="#fff" stroke="#5B1FC9" strokeWidth="1.5" />
-    <path d="M30 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#A855F7" /><path d="M64 108l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8B5CF6" />
+    <circle cx="110" cy="80" r="74" fill="url(#exg)" />
+    <ellipse cx="102" cy="124" rx="62" ry="14" fill="#6D28D9" opacity=".28" />
+    <path d="M18 98c20-22 60-34 104-30" fill="none" stroke="url(#exo)" strokeWidth="2.6" strokeLinecap="round" />
+    <g transform="rotate(-18 110 80)">
+      <circle cx="110" cy="92" r="52" fill="url(#exd)" />
+      <circle cx="110" cy="82" r="52" fill="url(#exr)" />
+      <circle cx="110" cy="82" r="44" fill="#4C1D95" opacity=".35" />
+      <circle cx="110" cy="84" r="40" fill="url(#exf)" />
+      <g stroke="#7C3AED" strokeWidth="1.8" strokeLinecap="round" opacity=".6">
+        {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((r) => <line key={r} x1="110" y1="48" x2="110" y2={r % 90 === 0 ? 55 : 52} transform={`rotate(${r} 110 84)`} />)}
+      </g>
+      <path d="M110 84 134 46 119 90z" fill="#5B1FC9" />
+      <path d="M110 84 86 122 101 78z" fill="#B9A0FF" />
+      <circle cx="110" cy="84" r="5.5" fill="#fff" stroke="#5B1FC9" strokeWidth="2" />
+    </g>
+    <path d="M18 98c28 26 86 36 142 4" fill="none" stroke="url(#exo)" strokeWidth="2.6" strokeLinecap="round" opacity=".9" />
+    <path d="M36 40l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#A855F7" /><path d="M78 138l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#8B5CF6" /><circle cx="172" cy="36" r="2.4" fill="#C4A2FF" />
   </svg>
 );
 const Crowd = () => (
