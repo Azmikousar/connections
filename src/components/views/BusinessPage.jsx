@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BadgeCheck, MapPin, Phone, Mail, Globe, Share2, MessageSquare, MessageCircle, X, Wrench, MoreVertical, Star, Building2, Users, Clock, CalendarDays, Link2, ArrowRight, Briefcase } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MapPin, Phone, Mail, Globe, Share2, MessageSquare, MessageCircle, X, Wrench, MoreVertical, Star, Building2, Smartphone, Palette, Code, Info, Users, Clock, CalendarDays, Link2, ArrowRight, Briefcase } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { priceText, dbError } from '../../lib/db';
 import { openConversation, chatError } from '../../lib/chat';
@@ -69,7 +69,9 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
   const [state, setState] = useState('loading'); // loading | ok | missing | error
   const [err, setErr] = useState('');
   const [enquiry, setEnquiry] = useState(null); // null | { service }
-  const [tab, setTab] = useState('about');
+  const [tab, setTab] = useState('services');
+  const [showAll, setShowAll] = useState(false);
+  const [top, setTop] = useState(null);
   const [more, setMore] = useState(false);
   const refs = { about: useRef(null), services: useRef(null), reviews: useRef(null) };
   const goTab = (t) => { setTab(t); refs[t].current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -86,6 +88,11 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
       supabase.from('business_views').upsert({ business_id: id, viewer_id: user.id }, { onConflict: 'business_id,viewer_id,day', ignoreDuplicates: true }).then(() => {}, () => {});
     }
     setServices(s.data || []);
+    const rv = await supabase.from('reviews').select('rating,comment,created_at,author_id').eq('business_id', id).order('created_at', { ascending: false }).limit(1);
+    if (!rv.error && rv.data && rv.data[0]) {
+      const pr = await supabase.from('profiles').select('full_name,avatar_url').eq('id', rv.data[0].author_id).maybeSingle();
+      setTop({ ...rv.data[0], who: pr.data || {} });
+    } else setTop(null);
     setState('ok');
   }, [id, user.id]);
 
@@ -145,13 +152,7 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
         </div>
       </div>
 
-      <section className="bv-cover" style={biz.cover_url ? { backgroundImage: `url(${biz.cover_url})` } : undefined}>
-        <div className="bv-cover-in">
-          <h1>{biz.name}</h1>
-          {biz.category?.name && <p>{biz.category.name}{biz.city ? ` · ${biz.city}` : ''}</p>}
-          {tags.length > 0 && <div className="bv-tags">{tags.map((t, i) => <span key={i}>{t}</span>)}</div>}
-        </div>
-      </section>
+      {biz.cover_url && <section className="bv-cover" style={{ backgroundImage: `url(${biz.cover_url})` }} aria-label="Cover" />}
 
       <section className="bv-id">
         <span className="bv-logo">{biz.logo_url ? <img src={biz.logo_url} alt="" /> : <Briefcase size={34} />}</span>
@@ -166,27 +167,67 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
         </div>
       </section>
 
-      <div className="bv-actions">
-        {mine ? (
-          <span className="bv-mine">This is your business.</span>
-        ) : (
-          <>
-            <button className="bv-msg" disabled={closed} onClick={startChat}><MessageCircle size={16} /> Message</button>
-            <button disabled={closed} onClick={() => setEnquiry({ service: null })}><MessageSquare size={16} /> Enquiry</button>
-          </>
-        )}
-        <button onClick={share}><Share2 size={16} /> Share</button>
-      </div>
+      {!mine && (
+        <div className="bv-actions">
+          <button className="bv-msg" disabled={closed} onClick={startChat}><MessageCircle size={16} /> Message</button>
+          <button disabled={closed} onClick={() => setEnquiry({ service: null })}><MessageSquare size={16} /> Enquiry</button>
+        </div>
+      )}
 
       <div className="bv-tabs" role="tablist">
-        {[['about', 'About'], ['services', 'Services'], ['reviews', 'Reviews']].map(([k, l]) => (
+        {[['services', 'Services'], ['reviews', 'Reviews'], ['about', 'About']].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => goTab(k)}>{l}</button>
         ))}
       </div>
 
-      <section className="bv-card" ref={refs.about}>
-        <span className="bv-ico"><Building2 size={26} /></span>
-        <div><h3>About</h3><p className="bv-about">{biz.about || 'This business has not added a description yet.'}</p></div>
+      <div className="bv-sec" ref={refs.services}><h3><Wrench size={20} /> Our Services</h3><i /></div>
+      {services.length === 0 && <div className="d-empty"><Wrench size={22} /><p>No services listed yet.</p></div>}
+      <div className="bv-grid">
+        {services.map((sv) => {
+          const Ic = /app|mobile/i.test(sv.title) ? Smartphone : /web|site|online/i.test(sv.title) ? Globe : /design|ui|ux/i.test(sv.title) ? Palette : /dev|code|software/i.test(sv.title) ? Code : Wrench;
+          const can = !mine && !closed;
+          return (
+            <div className="bv-svc" key={sv.id}>
+              <span className="bv-svc-ico"><Ic size={22} /></span>
+              <b>{sv.title}</b>
+              {sv.description && <p>{sv.description}</p>}
+              <small>{priceText(sv)} · {sv.mode === 'both' ? 'Online & in person' : sv.mode === 'online' ? 'Online' : 'In person'}</small>
+              {can && <button className="bv-go" onClick={() => setEnquiry({ service: sv })} aria-label={sv.pricing_type === 'quote' ? 'Get quote' : 'Enquire'}><ArrowRight size={16} /></button>}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="bv-sec" ref={refs.reviews}>
+        <h3><Star size={20} /> Reviews</h3><i />
+        <button className="bv-all" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide' : hasRating ? 'See all' : 'Write a review'} <ArrowRight size={15} /></button>
+      </div>
+      {hasRating && (
+        <section className="bv-rev">
+          <div className="bv-rev-sum">
+            <b>{Number(biz.rating_avg).toFixed(1)}</b>
+            <Stars value={Number(biz.rating_avg)} size={16} />
+            <span>{biz.rating_count} {biz.rating_count === 1 ? 'review' : 'reviews'}</span>
+          </div>
+          {top && (
+            <div className="bv-rev-one">
+              <Avatar url={top.who.avatar_url} name={top.who.full_name || 'Customer'} />
+              <div>
+                <strong>{top.who.full_name || 'Customer'}</strong>
+                <Stars value={top.rating} size={14} />
+                {top.comment && <p>{top.comment}</p>}
+                <small><CalendarDays size={13} /> {new Date(top.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+      {(showAll || !hasRating) && <div className="bv-reviews"><ReviewsSection business={biz} user={user} mine={mine} onChanged={load} /></div>}
+
+      <div className="bv-sec" ref={refs.about}><h3><Info size={20} /> About</h3><i /></div>
+      <section className="bv-card">
+        <span className="bv-ico"><Building2 size={30} /></span>
+        <p className="bv-about">{biz.about || 'This business has not added a description yet.'}</p>
       </section>
 
       <section className="bv-stats">
@@ -196,32 +237,13 @@ export default function BusinessPage({ id, user, senderName, onBack, onToast, on
         <div><CalendarDays size={18} /><b>{since || '–'}</b><span>Listed since</span></div>
       </section>
 
-      {(biz.phone || biz.email || site) && (
-        <section className="bv-contact">
-          {biz.phone && <a href={`tel:${biz.phone.replace(/[^+\d]/g, '')}`}><Phone size={17} /><span>{biz.phone}</span></a>}
+      {(biz.phone || biz.email) && (
+        <div className="bv-cta">
+          {biz.phone && <a className="solid" href={`tel:${biz.phone.replace(/[^+\d]/g, '')}`}><Phone size={17} /><span>{biz.phone}</span></a>}
           {biz.email && <a href={`mailto:${biz.email}`}><Mail size={17} /><span>{biz.email}</span></a>}
-          {site && <a href={site} target="_blank" rel="noopener noreferrer"><Globe size={17} /><span>{biz.website}</span></a>}
-        </section>
+        </div>
       )}
-
-      <div className="bv-sec" ref={refs.services}><h3><Wrench size={18} /> Our Services</h3></div>
-      {services.length === 0 && <div className="d-empty"><Wrench size={22} /><p>No services listed yet.</p></div>}
-      <div className="bv-grid">
-        {services.map((sv) => (
-          <div className="bv-svc" key={sv.id}>
-            <span className="bv-svc-ico"><Wrench size={18} /></span>
-            <b>{sv.title}</b>
-            {sv.description && <p>{sv.description}</p>}
-            <small>{priceText(sv)} · {sv.mode === 'both' ? 'Online & in person' : sv.mode === 'online' ? 'Online' : 'In person'}</small>
-            {!mine && !closed && (
-              <button onClick={() => setEnquiry({ service: sv })}>{sv.pricing_type === 'quote' ? 'Get quote' : 'Enquire'} <ArrowRight size={13} /></button>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="bv-sec" ref={refs.reviews}><h3><Star size={18} /> Reviews</h3></div>
-      <div className="bv-reviews"><ReviewsSection business={biz} user={user} mine={mine} onChanged={load} /></div>
+      {site && <a className="bv-site" href={site} target="_blank" rel="noopener noreferrer"><Globe size={16} /> {biz.website}</a>}
 
       {enquiry && (
         <EnquiryModal
