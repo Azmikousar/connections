@@ -251,7 +251,7 @@ export default function Dashboard({ session }) {
   else if (view === 'ai') screen = <AiHubView go={go} onToast={setToast} />;
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
-  else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} />;
+  else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} go={go} online={online} />;
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')
