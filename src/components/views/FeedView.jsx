@@ -24,6 +24,57 @@ function ago(iso) {
 }
 
 /* ---------- Video in the feed: autoplays muted, tap or swipe up opens Reels ---------- */
+const FeedArt = () => (
+  <svg viewBox="0 0 170 130" className="d-feed-art" aria-hidden="true">
+    <defs>
+      <linearGradient id="fa1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C4A2FF" /><stop offset="1" stopColor="#4C1D95" /></linearGradient>
+      <linearGradient id="fa2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#E3D6FF" /></linearGradient>
+      <radialGradient id="fa3" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#B794FF" stopOpacity=".55" /><stop offset="1" stopColor="#B794FF" stopOpacity="0" /></radialGradient>
+    </defs>
+    <circle cx="90" cy="64" r="62" fill="url(#fa3)" />
+    <g transform="rotate(-8 90 64)">
+      <rect x="52" y="14" width="76" height="100" rx="16" fill="#2A0A6B" transform="translate(5 7)" opacity=".55" />
+      <rect x="52" y="14" width="76" height="100" rx="16" fill="url(#fa1)" />
+      <rect x="58" y="21" width="64" height="86" rx="11" fill="url(#fa2)" />
+      <circle cx="90" cy="56" r="17" fill="url(#fa1)" /><path d="M85 48l15 8-15 8z" fill="#fff" />
+      <rect x="66" y="84" width="40" height="5" rx="2.5" fill="#B9A0FF" /><rect x="66" y="94" width="26" height="5" rx="2.5" fill="#D8C9FF" />
+    </g>
+    <path d="M30 40c-9-9 4-20 11-10 7-10 20 1 11 10l-11 11z" fill="#F472B6" />
+    <g fill="#fff" stroke="#8B5CF6" strokeWidth="2"><rect x="124" y="22" width="30" height="22" rx="9" /><path d="M134 44l-3 8 9-8z" /></g>
+    <g fill="#8B5CF6"><circle cx="133" cy="33" r="2.2" /><circle cx="139" cy="33" r="2.2" /><circle cx="145" cy="33" r="2.2" /></g>
+    <path d="M20 96l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#A855F7" /><circle cx="156" cy="88" r="2.6" fill="#C4A2FF" />
+  </svg>
+);
+
+function SuggestedStrip({ user, conn, onConnected }) {
+  const [people, setPeople] = useState(null);
+  useEffect(() => {
+    (async () => {
+      let r = await supabase.from('profiles').select('id,full_name,avatar_url,username,headline').not('full_name', 'is', null).neq('id', user.id).order('created_at', { ascending: false }).limit(20);
+      if (r.error) r = await supabase.from('profiles').select('id,full_name,avatar_url').not('full_name', 'is', null).neq('id', user.id).order('created_at', { ascending: false }).limit(20);
+      setPeople(r.data || []);
+    })();
+  }, [user.id]);
+  if (!people) return null;
+  const list = people.filter((p) => conn.rel(p.id).state === 'none').slice(0, 10);
+  if (!list.length) return null;
+  return (
+    <section className="d-feed-sugg">
+      <h3>Suggested for you</h3>
+      <div>
+        {list.map((p) => (
+          <article key={p.id}>
+            <Avatar url={p.avatar_url} name={p.full_name || 'Member'} />
+            <b>{p.username || p.full_name}</b>
+            <small>{p.headline || p.full_name}</small>
+            <button onClick={() => conn.connect(p.id)}><UserPlus size={13} /> Follow</button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function FeedVideo({ src, onReels }) {
   const ref = useRef(null);
   const y0 = useRef(null);
@@ -36,7 +87,7 @@ function FeedVideo({ src, onReels }) {
   }, []);
   return (
     <div className="d-feedvid">
-      <video ref={ref} src={src} muted loop playsInline preload="metadata" onClick={onReels} />
+      <video ref={ref} src={`${src}#t=0.1`} muted loop playsInline preload="metadata" onClick={onReels} />
       <button
         className="d-feedvid-bar"
         style={{ touchAction: 'none' }}
@@ -305,12 +356,17 @@ export default function FeedView({ user, name, avatarUrl, go }) {
 
   return (
     <div className="d-feed">
-      <div className="d-feed-top">
-        <h2 className="d-title">Feed</h2>
-        <button className="d-feed-reels" aria-label="Reels" onClick={() => go('reels')}><span aria-hidden="true">📽️</span></button>
-      </div>
+      <section className="d-feedhero">
+        <div>
+          <h1>Feed</h1>
+          <p>See what your network is sharing today.</p>
+          <button className="d-feedhero-reels" aria-label="Reels" onClick={() => go('reels')}><span aria-hidden="true">📽️</span> Watch Reels</button>
+        </div>
+        <FeedArt />
+      </section>
 
       <StoriesBar user={user} name={name} avatarUrl={avatarUrl} />
+      <SuggestedStrip user={user} conn={conn} />
 
       {err && <p className="msg error d-gap">{err}</p>}
       {notice && <p className="msg info d-gap">{notice}</p>}
