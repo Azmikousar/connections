@@ -345,7 +345,7 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
 
   return (
     <div className="d-me">
-      <div className="pf-brand"><h1>Connections</h1><i aria-hidden="true" /></div>
+      <div className="pf-brand"><h1>PERSONA</h1><p>MORE THAN A PROFILE. IT'S YOU.</p></div>
 
       {editing ? (
         <EditForm
