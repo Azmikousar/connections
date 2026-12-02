@@ -1110,3 +1110,30 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 .d-ex-hero p { font-size: 13px; max-width: 200px; color: #3f3a56; }
 .d-ex-compass { width: 168px; margin: -6px -14px -8px 0; filter: drop-shadow(0 10px 14px rgba(76,29,149,0.28)); }
 @media (min-width: 700px) { .d-ex-compass { width: 230px; } .d-ex-hero h1 { font-size: 42px; } }
+
+/* ===== Feed: hero + compact stories ===== */
+.d-feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.d-feed > * { min-width: 0; }
+.d-body.ex-top .d-main { padding-top: 0; }
+.d-feedhero { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 0 0 4px; }
+.d-feedhero h1 { margin: 0 0 4px; font-size: 34px; line-height: 1.05; font-weight: 900; letter-spacing: -0.8px; color: #1f0b4a; }
+.d-feedhero p { margin: 0 0 10px; max-width: 190px; font-size: 13px; line-height: 1.4; color: #3f3a56; }
+.d-feedhero-reels { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border: none; border-radius: 999px; background: linear-gradient(135deg, #371078, #7024dc); color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 800; box-shadow: 0 8px 18px rgba(55,16,120,0.32); cursor: pointer; }
+.d-feed-art { width: 150px; height: auto; flex-shrink: 0; margin: -4px -8px -6px 0; filter: drop-shadow(0 10px 14px rgba(76,29,149,0.25)); }
+.d-feed .d-stories { gap: 11px; padding: 2px 2px 6px; margin-top: 0; }
+.d-feed .d-story-item { width: 62px; gap: 4px; }
+.d-feed .d-story-ring { width: 56px; height: 56px; padding: 2.5px; }
+.d-feed .d-story-ring .avatar { width: 51px; height: 51px; }
+.d-feed .d-story-add { top: 36px; left: 38px; width: 19px; height: 19px; }
+.d-feed .d-story-item > span, .d-feed .d-story-item > .d-story-name { font-size: 10.5px; max-width: 62px; }
+.d-feed-sugg { padding: 12px 0 4px 12px; background: #fff; border: 1px solid #e8ddfc; border-radius: 20px; box-shadow: 0 8px 20px rgba(112,36,220,0.07); overflow: hidden; }
+.d-feed-sugg h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 800; color: #24104e; }
+.d-feed-sugg > div { display: flex; gap: 9px; overflow-x: auto; padding: 0 12px 10px 0; scrollbar-width: none; }
+.d-feed-sugg > div::-webkit-scrollbar { display: none; }
+.d-feed-sugg article { flex: 0 0 104px; display: grid; justify-items: center; gap: 2px; padding: 11px 6px 9px; border: 1px solid #efe9ff; border-radius: 16px; background: linear-gradient(180deg, #fff, #f8f4ff); text-align: center; }
+.d-feed-sugg .avatar { width: 44px; height: 44px; font-size: 15px; }
+.d-feed-sugg b { max-width: 100%; font-size: 12px; font-weight: 800; color: #24104e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-feed-sugg small { max-width: 100%; font-size: 10.5px; color: #77738a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-feed-sugg button { margin-top: 5px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: none; border-radius: 999px; background: linear-gradient(135deg, #371078, #7024dc); color: #fff; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.d-feed .d-post, .d-feed .d-card { border-radius: 20px; }
+@media (min-width: 700px) { .d-feed-art { width: 210px; } .d-feedhero h1 { font-size: 42px; } }
