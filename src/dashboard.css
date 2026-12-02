@@ -1380,3 +1380,7 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 .ms-end p { margin: 0 0 10px; font-size: 14px; color: #5b5075; max-width: 230px; }
 .ms-end button { display: inline-flex; align-items: center; gap: 8px; padding: 14px 30px; border: none; border-radius: 999px; background: linear-gradient(135deg, #4c1d95, #7c3aed); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 12px 26px rgba(91,33,182,0.4); cursor: pointer; }
 .ms-end button:active { transform: scale(0.97); }
+
+/* Profile: story + at bottom-right, white ring on header avatar */
+.pf-story { left: auto; right: 0; bottom: 0; width: 28px; height: 28px; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; border: 3px solid #fff; }
+.pf-top .d-top .avatar { border: 3px solid #fff; background-clip: padding-box; box-shadow: 0 6px 16px rgba(46,16,101,0.3); }
