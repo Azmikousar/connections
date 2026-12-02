@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, ShieldCheck, MapPin, ArrowLeft, Wrench, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, MapPin, ArrowLeft, Wrench, X, Briefcase, BadgeCheck, MoreHorizontal, Eye, Search, Settings, Package, ShoppingBag, ArrowRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories, priceText, dbError } from '../../lib/db';
 import { uploadImage } from '../../lib/upload';
@@ -295,7 +295,7 @@ function EnquiriesManager({ business, onBack, onChat }) {
 }
 
 /* ---------- Main screen ---------- */
-export default function MyBusinessView({ user, intent, onOpen, onChat }) {
+export default function MyBusinessView({ user, intent, onOpen, onChat, go }) {
   const cats = useCategories();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -305,6 +305,7 @@ export default function MyBusinessView({ user, intent, onOpen, onChat }) {
   const [inbox, setInbox] = useState(null);
   const [prodBiz, setProdBiz] = useState(null);
   const [ordBiz, setOrdBiz] = useState(null);
+  const [menuId, setMenuId] = useState(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -343,44 +344,92 @@ export default function MyBusinessView({ user, intent, onOpen, onChat }) {
     );
 
   return (
-    <div>
-      <h2 className="d-title">My Business</h2>
-      <p className="d-sub">Create business profiles and list the services each one offers.</p>
+    <div className="mb-list">
+      <section className="mb-hero">
+        <div>
+          <h1>My Business</h1>
+          <p>Create business profiles and list the services each one offers.</p>
+        </div>
+        <svg viewBox="0 0 150 120" className="mb-store" aria-hidden="true">
+          <ellipse cx="75" cy="104" rx="62" ry="10" fill="rgba(255,255,255,0.25)" />
+          <rect x="30" y="52" width="90" height="52" rx="6" fill="#e9dcff" />
+          <rect x="40" y="66" width="22" height="38" rx="3" fill="#a78bfa" />
+          <rect x="72" y="64" width="38" height="24" rx="3" fill="#c4b5fd" />
+          <path d="M24 30h102l8 24H16z" fill="#fff" />
+          {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${24 + i * 20.4} 30h20.4l-1 24h-20.4z`} fill={i % 2 ? '#fff' : '#a78bfa'} />)}
+          <path d="M20 54q10 10 20 0q10 10 20 0q10 10 20 0q10 10 20 0q10 10 20 0" fill="none" stroke="#7c3aed" strokeWidth="3" />
+          <ellipse cx="75" cy="70" rx="72" ry="14" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="2" transform="rotate(-12 75 70)" />
+        </svg>
+      </section>
+
+      <button className="mb-create" onClick={() => setForm('new')}><Plus size={20} /> Create Business</button>
 
       {err && <p className="msg error">{err}</p>}
 
-      <button className="btn btn-primary d-cta left" onClick={() => setForm('new')}><Plus size={18} /> Create business</button>
-
-      <div className="d-list">
+      <div className="mb-cards">
         {loading && <p className="d-sub">Loading…</p>}
         {!loading && !err && list.length === 0 && (
-          <div className="d-empty"><Wrench size={22} /><p>You have no businesses yet. Create one to start listing services.</p></div>
-        )}
-        {list.map((b) => (
-          <div className="d-card" key={b.id}>
-            <span className="d-card-ico">{b.logo_url ? <img src={b.logo_url} alt="" /> : <Wrench size={22} />}</span>
-            <div className="d-card-main">
-              <b>
-                {b.name} {b.verified && <ShieldCheck size={16} className="d-verified" />}
-              </b>
-              <small>
-                {b.category?.name || 'Uncategorised'}
-                {b.city && <> · <MapPin size={12} /> {b.city}</>} · {STATUS[b.status]}
-              </small>
-              {b.about && <p>{b.about}</p>}
-            </div>
-            <div className="d-card-actions">
-              <button className="btn btn-outline d-small" onClick={() => onOpen(b.id)}>View</button>
-              <button className="btn btn-outline d-small" onClick={() => setInbox(b)}>Enquiries</button>
-              <button className="btn btn-outline d-small" onClick={() => setManaging(b)}>Services</button>
-              <button className="btn btn-outline d-small" onClick={() => setProdBiz(b)}>Products</button>
-              <button className="btn btn-outline d-small" onClick={() => setOrdBiz(b)}>Orders</button>
-              <button className="d-icon" onClick={() => setForm(b)} aria-label="Edit business"><Pencil size={16} /></button>
-              <button className="d-icon" onClick={() => remove(b)} aria-label="Delete business"><Trash2 size={16} /></button>
-            </div>
+          <div className="mb-empty">
+            <svg viewBox="0 0 150 120" aria-hidden="true">
+              <rect x="30" y="52" width="90" height="52" rx="6" fill="#e9dcff" />
+              <rect x="40" y="66" width="22" height="38" rx="3" fill="#a78bfa" />
+              <path d="M24 30h102l8 24H16z" fill="#c4b5fd" />
+              <path d="M20 54q10 10 20 0q10 10 20 0q10 10 20 0q10 10 20 0q10 10 20 0" fill="none" stroke="#7c3aed" strokeWidth="3" />
+            </svg>
+            <b>No businesses yet</b>
+            <p>Create your first business to start listing services and getting leads.</p>
+            <button className="mb-create small" onClick={() => setForm('new')}><Plus size={16} /> Create Business</button>
           </div>
-        ))}
+        )}
+        {list.map((b) => {
+          const open = b.status === 'active';
+          return (
+            <article className="mb-card" key={b.id}>
+              <div className="mb-top">
+                <span className="mb-logo">{b.logo_url ? <img src={b.logo_url} alt="" /> : <Briefcase size={26} />}</span>
+                {b.verified && <span className="mb-ver"><BadgeCheck size={15} /> Verified Business</span>}
+                <div className="mb-more">
+                  <button onClick={() => setMenuId(menuId === b.id ? null : b.id)} aria-label="More options"><MoreHorizontal size={18} /></button>
+                  {menuId === b.id && (
+                    <div className="mb-menu">
+                      <button onClick={() => { setMenuId(null); setForm(b); }}><Pencil size={14} /> Edit</button>
+                      <button onClick={() => { setMenuId(null); setOrdBiz(b); }}><ShoppingBag size={14} /> Orders</button>
+                      <button className="del" onClick={() => { setMenuId(null); remove(b); }}><Trash2 size={14} /> Delete</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <h2 className="mb-name">{b.name}</h2>
+              <div className="mb-info">
+                <span><Briefcase size={15} /> {b.category?.name || 'Uncategorised'}</span>
+                {b.city && <span><MapPin size={15} /> {b.city}</span>}
+                <span className={open ? 'ok' : 'closed'}><i /> {open ? 'Open' : STATUS[b.status] || 'Closed'}</span>
+              </div>
+              <i className="mb-rule" aria-hidden="true" />
+              {b.about && <p className="mb-about">{b.about}</p>}
+              <div className="mb-tiles">
+                <button onClick={() => onOpen(b.id)}><Eye size={20} />View</button>
+                <button onClick={() => setInbox(b)}><Search size={20} />Enquiries</button>
+                <button onClick={() => setManaging(b)}><Settings size={20} />Services</button>
+                <button onClick={() => setProdBiz(b)}><Package size={20} />Products</button>
+              </div>
+            </article>
+          );
+        })}
       </div>
+
+      <section className="mb-grow">
+        <svg viewBox="0 0 90 80" className="mb-bag" aria-hidden="true">
+          <path d="M30 22v-8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v8" fill="none" stroke="#6d28d9" strokeWidth="5" />
+          <rect x="8" y="22" width="64" height="44" rx="9" fill="#7c3aed" />
+          <rect x="8" y="40" width="64" height="5" fill="#5b21b6" />
+          <rect x="35" y="37" width="10" height="12" rx="2" fill="#fbbf24" />
+          <path d="M58 44l22-10v32L58 56z" fill="#fbbf24" />
+          <rect x="54" y="44" width="8" height="12" rx="2" fill="#f59e0b" />
+        </svg>
+        <div className="mb-grow-txt"><b>Grow Your Business</b><p>List more services, get more leads and grow your network.</p></div>
+        <button className="mb-prem" onClick={() => go && go('membership')}>Go Premium <ArrowRight size={14} /></button>
+      </section>
     </div>
   );
 }
