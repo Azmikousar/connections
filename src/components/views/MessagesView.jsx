@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Send, MessageCircle, Check, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Send, MessageCircle, Check, CheckCheck, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { chatError, timeLabel } from '../../lib/chat';
 import Avatar from '../Avatar.jsx';
@@ -12,6 +12,7 @@ function ChatView({ id, user, onBack, onRead }) {
   const [err, setErr] = useState('');
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [pic, setPic] = useState(null);
   const endRef = useRef(null);
 
   const markRead = useCallback(async () => {
@@ -38,6 +39,9 @@ function ChatView({ id, user, onBack, onRead }) {
       if (!alive) return;
       if (m.error) { setErr(chatError(m.error)); return setState('error'); }
       setConv(c.data);
+      const otherId = c.data.customer_id === user.id ? c.data.owner_id : c.data.customer_id;
+      const pr = await supabase.from('profiles').select('avatar_url').eq('id', otherId).maybeSingle();
+      if (alive) setPic((c.data.customer_id === user.id && c.data.business?.logo_url) || pr.data?.avatar_url || null);
       setMsgs(m.data || []);
       setState('ok');
       markRead();
@@ -94,7 +98,7 @@ function ChatView({ id, user, onBack, onRead }) {
     <div className="d-chat">
       <div className="d-chat-head">
         <button className="d-icon" onClick={onBack} aria-label="Back to messages"><ArrowLeft size={20} /></button>
-        <Avatar url={iAmCustomer ? conv.business?.logo_url : null} name={title || ''} />
+        <Avatar url={pic} name={title || ''} />
         <div>
           <b>{title}</b>
           <small>{subtitle}</small>
@@ -128,11 +132,13 @@ function ChatView({ id, user, onBack, onRead }) {
 }
 
 /* ---------- Conversation list ---------- */
-export default function MessagesView({ user, chatId, onChat, onUnread }) {
+export default function MessagesView({ user, chatId, onChat, onUnread, go, online }) {
   const [rows, setRows] = useState([]);
   const [unread, setUnread] = useState({});
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
+  const [pics, setPics] = useState({});
+  const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     const c = await supabase
@@ -143,6 +149,11 @@ export default function MessagesView({ user, chatId, onChat, onUnread }) {
     if (c.error) return setErr(chatError(c.error));
     setErr('');
     setRows(c.data || []);
+    const ids = [...new Set((c.data || []).map((r) => (r.customer_id === user.id ? r.owner_id : r.customer_id)))];
+    if (ids.length) {
+      const pr = await supabase.from('profiles').select('id,avatar_url').in('id', ids);
+      setPics(Object.fromEntries((pr.data || []).map((x) => [x.id, x.avatar_url])));
+    }
     const u = await supabase.from('messages').select('conversation_id').is('read_at', null).neq('sender_id', user.id);
     const map = {};
     (u.data || []).forEach((r) => { map[r.conversation_id] = (map[r.conversation_id] || 0) + 1; });
@@ -161,38 +172,61 @@ export default function MessagesView({ user, chatId, onChat, onUnread }) {
 
   if (chatId) return <ChatView key={chatId} id={chatId} user={user} onBack={() => onChat(null)} onRead={onUnread} />;
 
+  const nameOf = (r) => (r.customer_id === user.id ? r.business?.name : r.customer_name || 'Customer') || '';
+  const shown = rows.filter((r) => !q.trim() || `${nameOf(r)} ${r.last_message || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
+
   return (
-    <div>
-      <h2 className="d-title">Messages</h2>
-      <p className="d-sub">Chat with businesses and customers.</p>
+    <div className="ms-list">
+      <section className="ms-hero">
+        <h1>Messages</h1>
+        <p>Chat with businesses and customers.</p>
+      </section>
+
+      <label className="ms-search">
+        <Search size={18} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations…" />
+      </label>
+
       {err && <p className="msg error">{err}</p>}
-      <div className="d-list tight">
+      <div className="ms-rows">
         {loading && <p className="d-sub">Loading…</p>}
-        {!loading && !err && rows.length === 0 && (
-          <div className="d-empty">
-            <MessageCircle size={22} />
-            <p>No conversations yet. Open a business in Explore and tap Message, or reply to an enquiry from My Business.</p>
-          </div>
-        )}
-        {rows.map((r) => {
+        {shown.map((r) => {
           const iAmCustomer = r.customer_id === user.id;
-          const title = iAmCustomer ? r.business?.name : r.customer_name || 'Customer';
+          const otherId = iAmCustomer ? r.owner_id : r.customer_id;
+          const title = nameOf(r);
           const n = unread[r.id] || 0;
+          const pic = (iAmCustomer && r.business?.logo_url) || pics[otherId] || null;
+          const on = online && online.has && online.has(otherId);
           return (
-            <button key={r.id} className={`d-conv ${n ? 'unread' : ''}`} onClick={() => onChat(r.id)}>
-              <Avatar url={iAmCustomer ? r.business?.logo_url : null} name={title || ''} />
-              <span className="d-conv-main">
+            <button key={r.id} className={`ms-row ${n ? 'unread' : ''}`} onClick={() => onChat(r.id)}>
+              <span className="ms-av"><Avatar url={pic} name={title} /><i className={on ? 'on' : ''} /></span>
+              <span className="ms-main">
                 <b>{title}</b>
                 <small>{!iAmCustomer && r.business?.name ? `About ${r.business.name} · ` : ''}{r.last_message || 'Say hello 👋'}</small>
               </span>
-              <span className="d-conv-side">
+              <span className="ms-side">
                 <em>{timeLabel(r.last_message_at)}</em>
-                {n > 0 && <i className="d-dot">{n > 9 ? '9+' : n}</i>}
+                {n > 0 && <i className="ms-dot">{n > 9 ? '9+' : n}</i>}
               </span>
             </button>
           );
         })}
       </div>
+
+      {!loading && (
+        <section className="ms-end">
+          <svg viewBox="0 0 200 140" aria-hidden="true">
+            <ellipse cx="100" cy="124" rx="70" ry="7" fill="#e5dbfb" />
+            <path d="M104 40c28-8 60 6 64 30 3 20-12 36-34 40l-6 16-16-14c-22-2-40-14-42-32-2-20 12-34 34-40z" fill="#d8ccfa" />
+            <path d="M60 30c30-12 66 0 70 26 3 22-14 40-40 44l-12 20-6-18c-22-4-36-18-36-34 0-18 8-30 24-38z" fill="#6d28d9" />
+            <circle cx="62" cy="62" r="6" fill="#fff" /><circle cx="82" cy="58" r="6" fill="#fff" /><circle cx="102" cy="54" r="6" fill="#fff" />
+            <path d="M138 22l4-10M150 28l10-6M154 40l12-2" stroke="#6d28d9" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+          <h3>{rows.length === 0 ? 'No Messages Yet' : 'No More Messages'}</h3>
+          <p>Start a conversation and connect with your network.</p>
+          <button onClick={() => (go ? go('network', { tab: 'connected' }) : null)}><MessageCircle size={18} /> New Message</button>
+        </section>
+      )}
     </div>
   );
 }
