@@ -1022,3 +1022,19 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 .d-hm-empty button { font-size: 12px; padding: 8px 13px; }
 .d-hm-empty svg { width: 22px; height: 22px; }
 @media (min-width: 700px) { .d-hm-hero h1 { font-size: 26px; } .d-hm-art { width: 180px; } .d-hm-quick button { font-size: 13px; } }
+
+/* Home fixes: cards stay inside the purple block; compact Connect buttons */
+.d-hm-qa { overflow: hidden; }
+.d-hm-qacards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.d-hm-qacards button { min-width: 0; width: 100%; box-sizing: border-box; }
+.d-hm-qacards div { min-width: 0; }
+.d-hm-qacards b { overflow: hidden; text-overflow: ellipsis; }
+.d-hm-qacards small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.d-hm .d-card.person { flex-wrap: nowrap; padding: 10px 12px; gap: 10px; }
+.d-hm .d-card.person .avatar { width: 38px; height: 38px; font-size: 13px; }
+.d-hm .d-card.person .d-card-main b { font-size: 13.5px; }
+.d-hm .d-card.person .d-card-actions { width: auto; flex-wrap: nowrap; justify-content: flex-end; }
+.d-hm .d-card.person .btn { width: auto; padding: 6px 12px; font-size: 12px; gap: 5px; border-radius: 999px; box-shadow: none; min-height: 0; }
+.d-hm .d-card.person .btn svg { width: 14px; height: 14px; }
+.d-hm .d-card.person .btn-primary { background: linear-gradient(135deg, #701FE0, #963DF2); }
+.d-hm .d-card.person .d-bio { font-size: 11.5px !important; }
