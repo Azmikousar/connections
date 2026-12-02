@@ -24,6 +24,10 @@ const EMOJI = [
 ];
 const emojiFor = (name = '') => (EMOJI.find(([k]) => name.toLowerCase().includes(k)) || [0, '🏷️'])[1];
 
+const Spark4 = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="#24104e" aria-hidden="true"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" /><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z" /><path d="M5 15l.7 1.6L7.3 17l-1.6.7L5 19.3l-.7-1.6L2.7 17l1.6-.4z" /></svg>
+);
+
 const Compass = () => (
   <svg viewBox="0 0 160 140" className="d-ex-compass" aria-hidden="true">
     <defs>
@@ -62,6 +66,8 @@ export default function ExploreView({ user, onAction, onOpen, go, initialType = 
   const [sel, setSel] = useState(initialType === 'services' ? 'services' : initialType === 'businesses' ? 'businesses' : 'people');
   const [filterOpen, setFilterOpen] = useState(false);
   const [allCats, setAllCats] = useState(false);
+  const [showAllRes, setShowAllRes] = useState(false);
+  const [menuId, setMenuId] = useState(null);
   const [categoryId, setCategoryId] = useState('');
   const [verified, setVerified] = useState(false);
   const [top, setTop] = useState(false);
@@ -86,7 +92,7 @@ export default function ExploreView({ user, onAction, onOpen, go, initialType = 
       if (type === 'businesses') {
         q = supabase
           .from('businesses')
-          .select('id,name,about,city,verified,status,logo_url,rating_avg,rating_count,category:categories(name)')
+          .select('id,name,about,city,verified,status,logo_url,cover_url,rating_avg,rating_count,category:categories(name)')
           .neq('status', 'permanently_closed')
           .limit(40);
         q = top
@@ -199,34 +205,53 @@ export default function ExploreView({ user, onAction, onOpen, go, initialType = 
       </section>
 
       <div className="d-ex-results">
+      {LIVE_TYPES.has(type) && rows.length > 0 && (
+        <div className="d-ex-sec d-ex-trend-h">
+          <h3><Spark4 /> {type === 'businesses' ? 'Trending Opportunities' : type === 'services' ? 'Popular Services' : 'People to Connect'}</h3>
+          {rows.length > 4 && <button onClick={() => setShowAllRes(!showAllRes)}>{showAllRes ? 'Show less' : 'See all'} <ArrowRight size={14} /></button>}
+        </div>
+      )}
       {err && <p className="msg error d-gap">{err}</p>}
       {type === 'people' && conn.error && <p className="msg error d-gap">{conn.error}</p>}
 
       {LIVE_TYPES.has(type) && rows.length > 0 && (
-        <div className="d-list">
-          {rows.map((r) =>
-            type === 'people' ? (
-              <PersonCard key={r.id} p={r} conn={conn} />
-            ) : type === 'businesses' ? (
-              <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
-                <span className="d-card-ico">{r.logo_url ? <img src={r.logo_url} alt="" /> : <Building2 size={22} />}</span>
-                <div className="d-card-main">
-                  <b>{r.name} {r.verified && <ShieldCheck size={16} className="d-verified" />}</b>
-                  <small>{r.category?.name || 'Uncategorised'}{r.city && <> · <MapPin size={12} /> {r.city}</>}{r.status === 'temporarily_closed' && ' · Temporarily closed'}{r.rating_count > 0 && <> · <Star size={12} className="d-star-inline" /> {Number(r.rating_avg).toFixed(1)} ({r.rating_count})</>}</small>
-                  {r.about && <p>{r.about}</p>}
+        <div className="d-ex-cards">
+          {(showAllRes ? rows : rows.slice(0, 4)).map((r) => {
+            if (type === 'people') return <PersonCard key={r.id} p={r} conn={conn} />;
+            const biz = type === 'businesses';
+            const openIt = () => onOpen(biz ? r.id : r.business.id);
+            const share = async () => {
+              const url = `${window.location.origin}/?b=${biz ? r.id : r.business.id}`;
+              setMenuId(null);
+              try { if (navigator.share) await navigator.share({ title: biz ? r.name : r.title, url }); else await navigator.clipboard.writeText(url); } catch { /* cancelled */ }
+            };
+            const img = biz ? (r.logo_url || r.cover_url) : null;
+            const city = biz ? r.city : r.business?.city;
+            return (
+              <article className="d-ex-card" key={r.id}>
+                <span className="d-ex-thumb">{img ? <img src={img} alt="" loading="lazy" /> : biz ? <Building2 size={26} /> : <Wrench size={26} />}</span>
+                <div className="d-ex-info">
+                  <em>{biz ? r.category?.name || 'Business' : r.category?.name || 'Service'}</em>
+                  <h4>{biz ? r.name : r.title}{biz && r.verified && <ShieldCheck size={14} className="d-verified" />}</h4>
+                  <small>
+                    {city && <><MapPin size={12} /> {city}</>}
+                    {biz && r.rating_count > 0 && <>{city && ' · '}<Star size={12} className="d-star-inline" /> {Number(r.rating_avg).toFixed(1)} ({r.rating_count})</>}
+                    {!biz && <>{city && ' · '}{r.business?.name} · {priceText(r)}</>}
+                    {biz && r.status === 'temporarily_closed' && ' · Temporarily closed'}
+                  </small>
                 </div>
-              </div>
-            ) : (
-              <div className="d-card click" key={r.id} role="button" tabIndex={0} onClick={() => onOpen(r.business.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.business.id)}>
-                <span className="d-card-ico"><Wrench size={22} /></span>
-                <div className="d-card-main">
-                  <b>{r.title}</b>
-                  <small>{r.business?.name}{r.business?.city && <> · <MapPin size={12} /> {r.business.city}</>} · {priceText(r)}</small>
-                  {r.description && <p>{r.description}</p>}
-                </div>
-              </div>
-            )
-          )}
+                <button className="d-ex-dots" aria-label="More" onClick={() => setMenuId(menuId === r.id ? null : r.id)}><span /><span /><span /></button>
+                {menuId === r.id && (
+                  <div className="d-ex-menu">
+                    <button onClick={() => { setMenuId(null); openIt(); }}>View details</button>
+                    <button onClick={share}>Share</button>
+                  </div>
+                )}
+                {(biz ? r.about : r.description) && <p className="d-ex-desc">{biz ? r.about : r.description}</p>}
+                <button className="d-ex-view" onClick={openIt}>View Details <ArrowRight size={14} /></button>
+              </article>
+            );
+          })}
         </div>
       )}
 
