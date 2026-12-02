@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FaInstagram, FaYoutube, FaLinkedinIn } from 'react-icons/fa';
 import {
   Camera, MapPin, Link2, Pencil, Share2, Plus, Heart, MessageCircle, Image as ImageIcon, X, Trash2, Play, Menu,
-  Repeat2, LayoutGrid, Film, CircleDot, ArrowLeft,
+  Repeat2, LayoutGrid, Film, CircleDot, ArrowLeft, Briefcase, BadgeCheck, Video,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { uploadImage, uploadVideo, isVideoFile } from '../../lib/upload';
@@ -278,6 +278,7 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
   const [creating, setCreating] = useState(false);
   const [storying, setStorying] = useState(false);
   const [err, setErr] = useState('');
+  const [verified, setVerified] = useState(false);
 
   const q = async (cols) =>
     supabase.from('posts').select(cols).eq('author_id', user.id).order('created_at', { ascending: false }).limit(200);
@@ -307,6 +308,11 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
 
   useEffect(() => { loadPosts(); loadReposts(); loadConns(); }, [loadPosts, loadReposts, loadConns]);
 
+  useEffect(() => {
+    supabase.from('businesses').select('id', { head: true, count: 'exact' }).eq('owner_id', user.id).eq('verified', true)
+      .then((r) => setVerified(!r.error && (r.count || 0) > 0));
+  }, [user.id]);
+
   const likes = (posts || []).reduce((s, p) => s + (p.like_count || 0), 0);
 
   const share = async () => {
@@ -332,13 +338,14 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
   const socials = SOCIALS.map((s) => ({ ...s, url: socialUrl(s.base, profile?.[s.k]) })).filter((s) => s.url);
   const handle = profile?.username ? `@${profile.username}` : '@set-username';
 
+  const reels = (posts || []).filter((p) => p.video_url);
+  const shown = tab === 'posts' ? (err ? [] : posts) : tab === 'reels' ? (posts ? reels : null) : reposts;
+  const emptyMsg = tab === 'posts' ? 'No posts yet. Tap + to share a photo or video.'
+    : tab === 'reels' ? 'Videos you post show up here.' : 'Posts you repost from the feed show up here.';
+
   return (
     <div className="d-me">
-      <div className="d-me-bar">
-        <button className="d-me-barbtn" onClick={() => setMenu(true)} aria-label="Create"><Plus size={26} /></button>
-        <h2 className="d-me-handle">{handle}</h2>
-        <button className="d-me-barbtn" onClick={() => go('settings')} aria-label="Settings"><Menu size={24} /></button>
-      </div>
+      <div className="pf-brand"><h1>Connections</h1><i aria-hidden="true" /></div>
 
       {editing ? (
         <EditForm
@@ -349,28 +356,36 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
           onSaved={(close) => { onSaved(); if (close) { setEditing(false); onToast('Profile saved'); } }}
         />
       ) : (
-        <section className="d-me-card">
-          <div className="d-me-head">
+        <section className="d-me-card pf-card">
+          <div className="pf-corner">
+            <button onClick={() => setMenu(true)} aria-label="Create"><Plus size={16} /></button>
+            <button onClick={() => go('settings')} aria-label="Settings"><Menu size={16} /></button>
+          </div>
+          <div className="pf-avatar">
             <span className="d-me-avwrap">
               <span className="d-me-ring"><Avatar url={profile?.avatar_url} name={name} big /></span>
-              <button className="d-me-plus" onClick={() => setStorying(true)} aria-label="Add story"><Plus size={16} /></button>
+              <button className="pf-cam" onClick={() => setEditing(true)} aria-label="Change photo"><Camera size={14} /></button>
+              <button className="pf-story" onClick={() => setStorying(true)} aria-label="Add story"><Plus size={13} /></button>
             </span>
-            <div className="d-me-stats">
-              <div className="d-me-stat"><b>{posts ? posts.length : '–'}</b><span>posts</span></div>
-              <div className="d-me-stat"><b>{conns === null ? '–' : conns}</b><span>connections</span></div>
-              <div className="d-me-stat"><b>{posts ? likes : '–'}</b><span>likes</span></div>
-            </div>
           </div>
 
-          <h2 className="d-me-name">{name}</h2>
-          {profile?.headline && <p className="d-me-headline">{profile.headline}</p>}
-          {profile?.location && <p className="d-me-loc"><MapPin size={14} /> {profile.location}</p>}
-          {profile?.bio && <p className="d-me-bio">{profile.bio}</p>}
+          <div className="pf-stats">
+            <div><b>{posts ? posts.length : '–'}</b><span>Posts</span></div>
+            <div><b>{conns === null ? '–' : conns}</b><span>Connections</span></div>
+            <div><b>{posts ? likes : '–'}</b><span>Likes</span></div>
+          </div>
+
+          <h2 className="pf-name">{name}{verified && <BadgeCheck size={18} className="pf-ver" aria-label="Verified" />}</h2>
+          <p className="pf-user">{handle}</p>
+          {profile?.headline && <p className="pf-headline">{profile.headline}</p>}
+          {profile?.location && <p className="pf-loc"><MapPin size={13} /> {profile.location}</p>}
+          <i className="pf-rule" aria-hidden="true" />
+          {profile?.bio && <p className="pf-bio"><Briefcase size={14} /><span>{profile.bio}</span></p>}
           {site && <a className="d-me-site" href={site} target="_blank" rel="noopener noreferrer"><Link2 size={14} /> {prettySite(site)}</a>}
           {socials.length > 0 && (
-            <div className="d-me-socials">
+            <div className="pf-socials">
               {socials.map(({ k, label, icon: Icon, url }) => (
-                <a key={k} className="d-me-social" href={url} target="_blank" rel="noopener noreferrer"><Icon size={14} /> {label}</a>
+                <a key={k} href={url} target="_blank" rel="noopener noreferrer"><Icon size={13} /> {label}</a>
               ))}
             </div>
           )}
@@ -382,23 +397,24 @@ export default function ProfileView({ user, profile, name, completion, onSaved, 
             </div>
           )}
 
-          <div className="d-me-actions">
-            <button className="d-me-btn" onClick={() => setEditing(true)}><Pencil size={14} /> Edit profile</button>
-            <button className="d-me-btn" onClick={share}><Share2 size={14} /> Share profile</button>
+          <div className="pf-actions">
+            <button className="pf-edit" onClick={() => setEditing(true)}><Pencil size={14} /> Edit profile</button>
+            <button className="pf-share" onClick={share}><Share2 size={14} /> Share profile</button>
           </div>
         </section>
       )}
 
       {!editing && (
         <>
-          <div className="d-me-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'posts'} className={tab === 'posts' ? 'on' : ''} onClick={() => setTab('posts')} aria-label="Posts"><LayoutGrid size={22} /></button>
-            <button role="tab" aria-selected={tab === 'reposts'} className={tab === 'reposts' ? 'on' : ''} onClick={() => setTab('reposts')} aria-label="Reposts"><Repeat2 size={24} /></button>
+          <div className="pf-tabs" role="tablist">
+            {[['posts', 'Posts', LayoutGrid], ['reels', 'Reels', Video], ['tagged', 'Tagged', Repeat2]].map(([id, label, Icon]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+                <Icon size={15} /> {label}
+              </button>
+            ))}
           </div>
           {err && <p className="msg error">{err}</p>}
-          {tab === 'posts'
-            ? <Grid posts={err ? [] : posts} onOpen={(p) => setView({ p, list: posts })} empty="No posts yet. Tap + to share a photo or video." />
-            : <Grid posts={reposts} onOpen={(p) => setView({ p, list: reposts })} empty="Posts you repost from the feed show up here." />}
+          <Grid posts={shown} onOpen={(p) => setView({ p, list: shown })} empty={emptyMsg} />
         </>
       )}
 
