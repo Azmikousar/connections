@@ -234,7 +234,7 @@ export default function Dashboard({ session }) {
 
   let screen;
   if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
-  else if (view === 'explore') screen = <ExploreView key={`${exploreType}-${intent && intent.q ? intent.q : ''}`} user={user} initialType={exploreType} initialQuery={intent && intent.q ? intent.q : ''} onAction={onAction} onOpen={openBusiness} />;
+  else if (view === 'explore') screen = <ExploreView key={`${exploreType}-${intent && intent.q ? intent.q : ''}`} user={user} initialType={exploreType} initialQuery={intent && intent.q ? intent.q : ''} go={go} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} />;
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
   else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} go={go} />;
