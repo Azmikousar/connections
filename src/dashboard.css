@@ -953,3 +953,72 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 @keyframes hmsk { to { background-position: -200% 0; } }
 @media (min-width: 700px) { .d-hm { gap: 18px; } .d-hm-hero h1 { font-size: 32px; } .d-hm-art { width: 220px; } .d-hm-hero { padding: 22px 12px 12px 26px; } }
 @media (hover: hover) { .d-hm-quick button:hover, .d-hm-stats button:hover, .d-hm-trend button:hover, .d-hm-qacards button:hover { transform: translateY(-2px); } }
+
+/* ===== Home: compact sizing ===== */
+.d-hm { gap: 11px; }
+.d-hm-hero { padding: 12px 4px 4px 14px; border-radius: 22px; }
+.d-hm-hero p { font-size: 12.5px; }
+.d-hm-hero h1 { font-size: 19px; margin: 1px 0 4px; }
+.d-hm-hero small { font-size: 11.5px; }
+.d-hm-fin { font-size: 10.5px; padding: 4px 9px; }
+.d-hm-art { width: 118px; }
+.d-hm-search, .d-hm-filter { height: 42px; }
+.d-hm-filter { width: 42px; }
+.d-hm-search { padding: 0 13px; gap: 8px; }
+.d-hm-search svg { width: 17px; height: 17px; }
+.d-hm-search input { font-size: 13.5px; }
+.d-hm-filter svg { width: 18px; height: 18px; }
+.d-hm-quick { gap: 7px; }
+.d-hm-quick button { padding: 10px 3px 8px; font-size: 11px; border-radius: 16px; gap: 5px; }
+.d-hm-quick button span svg { width: 21px; height: 21px; }
+.d-hm-banner { padding: 12px 12px 20px; border-radius: 20px; gap: 6px 8px; }
+.d-hm-bantext h3 { font-size: 15px; gap: 6px; }
+.d-hm-bantext h3 svg { width: 17px; height: 17px; }
+.d-hm-bantext p { font-size: 11.5px; }
+.d-hm-go { padding: 8px 14px; font-size: 12.5px; }
+.d-hm-go svg { width: 14px; height: 14px; }
+.d-hm-crown { width: 86px; }
+.d-hm-bigicon { width: 62px; height: 62px; border-radius: 20px; }
+.d-hm-bigicon svg { width: 36px; height: 36px; }
+.d-hm-dots { bottom: 6px; }
+.d-hm-dots button { width: 6px; height: 6px; }
+.d-hm-dots button.on { width: 18px; }
+.d-hm-sec h3 { font-size: 15px; gap: 6px; }
+.d-hm-sec h3 svg { width: 20px; height: 20px; }
+.d-hm-sec button { font-size: 12.5px; }
+.d-hm-sec button svg { width: 14px; height: 14px; }
+.d-hm-stats { gap: 7px; }
+.d-hm-stats button { padding: 10px 3px 8px; border-radius: 16px; gap: 1px; }
+.d-hm-stats button svg { width: 22px; height: 22px; }
+.d-hm-stats b { font-size: 18px; }
+.d-hm-stats span { font-size: 10.5px; }
+.d-hm-reddot { width: 8px; height: 8px; top: 8px; right: 10px; }
+.d-hm-qa { padding: 11px; border-radius: 22px; }
+.d-hm-bolt { width: 34px; height: 34px; }
+.d-hm-bolt svg { width: 20px; height: 20px; }
+.d-hm-qahead { gap: 8px; }
+.d-hm-qahead h3 { font-size: 16px; }
+.d-hm-qahead p { font-size: 10.5px; }
+.d-hm-qahead > button { padding: 7px 11px; font-size: 11.5px; }
+.d-hm-qahead > button svg { width: 13px; height: 13px; }
+.d-hm-qacards { gap: 8px; margin-top: 9px; }
+.d-hm-qacards button { padding: 9px 8px; gap: 7px; border-radius: 16px; }
+.d-hm-tile { width: 36px; height: 36px; border-radius: 11px; }
+.d-hm-tile svg { width: 21px; height: 21px; }
+.d-hm-qacards b { font-size: 12.5px; white-space: nowrap; }
+.d-hm-qacards small { font-size: 10px; }
+.d-hm-qacards i { width: 22px; height: 22px; }
+.d-hm-qacards i svg { width: 13px; height: 13px; }
+.d-hm-trend { gap: 8px; }
+.d-hm-trend button { padding: 8px; gap: 10px; border-radius: 16px; }
+.d-hm-thumb { width: 56px; height: 56px; border-radius: 13px; }
+.d-hm-thumb svg { width: 22px; height: 22px; }
+.d-hm-trend em { font-size: 10px; padding: 2px 8px; }
+.d-hm-trend b { font-size: 13px; }
+.d-hm-trend small { font-size: 10.5px; }
+.d-hm-trend i { font-size: 11.5px; padding: 7px 10px; }
+.d-hm-trend i svg { width: 12px; height: 12px; }
+.d-hm-empty p { font-size: 12px; }
+.d-hm-empty button { font-size: 12px; padding: 8px 13px; }
+.d-hm-empty svg { width: 22px; height: 22px; }
+@media (min-width: 700px) { .d-hm-hero h1 { font-size: 26px; } .d-hm-art { width: 180px; } .d-hm-quick button { font-size: 13px; } }
