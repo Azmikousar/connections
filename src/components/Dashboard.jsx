@@ -304,7 +304,7 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      <div className="d-body">
+      <div className={`d-body ${view === 'explore' ? 'ex-top' : ''}`}>
         <header className="d-top">
           <button className="d-icon d-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
 
