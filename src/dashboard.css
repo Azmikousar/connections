@@ -833,3 +833,34 @@ body { background: radial-gradient(circle at 90% -5%, rgba(167,139,250,0.35), rg
 .d-feed-reels { color: #fff; border: none; }
 .d-nw-row { border-color: #efe9ff; }
 .d-nw-btn { background: var(--grad); }
+
+/* network: layout fix + sizing polish */
+.d-nw { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 640px; overflow-x: clip; }
+.d-nw > * { min-width: 0; }
+.d-nw::before { display: none; }
+.d-nw { background: radial-gradient(circle at 100% 0, rgba(167,139,250,0.35), rgba(167,139,250,0) 260px) no-repeat; }
+.d-main { overflow-x: hidden; }
+.d-nw-title h1 { font-size: 36px; }
+.d-nw-title small { font-size: 12px; letter-spacing: 3.5px; }
+.d-nw-title p { font-size: 14.5px; }
+.d-nw-hero { padding: 18px 16px 14px; }
+.d-nw-hero h2 { font-size: 19px; line-height: 1.25; max-width: 150px; font-weight: 800; }
+.d-nw-bar { margin-top: 10px; width: 48px; }
+.d-nw-art { width: 170px; }
+.d-nw-stats span { font-size: 12.5px; }
+.d-nw-stats b { font-size: 24px; }
+.d-nw-tabs button { padding: 10px 13px; font-size: 14px; }
+.d-nw-sec h3 { font-size: 19px; white-space: nowrap; }
+.d-nw-sec button { font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+.d-nw-recard { flex-basis: 176px; }
+.d-nw-recard > b { font-size: 16px; }
+.d-nw-tags em { color: #2e1065; background: #e4dcff; font-weight: 800; }
+.d-nw-online { position: absolute; right: 4px; bottom: 6px; width: 17px; height: 17px; border-radius: 50%; background: #22c55e; border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 1px rgba(34,197,94,0.35); }
+.d-nw-intent h3 { font-size: 17px; white-space: nowrap; }
+.d-nw-intent p { font-size: 12.5px; }
+.d-nw-intent > button { padding: 12px 15px; font-size: 13.5px; }
+.d-nw-rocket { font-size: 44px; }
+.d-nw-inshead h3 { font-size: 17px; white-space: nowrap; }
+.d-nw-inshead select { font-size: 14px; }
+.d-nw-insgrid b { font-size: 19px; }
+.d-nw-insgrid span { font-size: 11.5px; white-space: nowrap; }
