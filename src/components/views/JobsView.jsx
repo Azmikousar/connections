@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Search, ArrowLeft, Bookmark, MapPin, X, Plus, Trash2, Users, Building2, Home, Clock, FileText, Laptop, GraduationCap, SlidersHorizontal, CheckCircle2, User, Wallet, ArrowRight, Send, Tag, ChevronRight, ChevronDown, LayoutGrid, Rocket } from 'lucide-react';
+import { Briefcase, Search, ArrowLeft, Bookmark, MapPin, X, Plus, Trash2, Pencil, Users, Building2, Home, Clock, FileText, Laptop, GraduationCap, SlidersHorizontal, CheckCircle2, User, Wallet, ArrowRight, Send, Tag, ChevronRight, ChevronDown, LayoutGrid, Rocket } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { openConversation, chatError } from '../../lib/chat';
 import { safeUrl, setupError } from '../../lib/util';
@@ -288,32 +288,36 @@ function Applicants({ job, business, user, onBack, onChat }) {
   const contactHref = (c) => (!c ? null : c.includes('@') ? `mailto:${c}` : /^[+\d][\d\s()+-]{6,}$/.test(c) ? `tel:${c.replace(/[^+\d]/g, '')}` : null);
 
   return (
-    <div>
-      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My jobs</button>
-      <h2 className="d-title">Applicants</h2>
+    <div className="jb">
+      <button className="jb-back" onClick={onBack}><ArrowLeft size={16} /> My jobs</button>
+      <h2 className="jb-h">Applicants</h2>
       <p className="d-sub">{job.title} · {business.name}</p>
       {err && <p className="msg error">{err}</p>}
-      <div className="d-list">
+      <div className="jb-list">
         {loading && <p className="d-sub">Loading…</p>}
         {!loading && !err && rows.length === 0 && <div className="d-empty"><Users size={22} /><p>No applications yet.</p></div>}
         {rows.map((a) => {
           const href = contactHref(a.contact);
           const resume = safeUrl(a.resume_link);
           return (
-            <div className="d-card col" key={a.id}>
-              <div className="d-card-main">
-                <b>{a.applicant_name || 'Applicant'} <span className={`d-status a-${a.status}`}>{APP_STATUS[a.status]}</span></b>
-                <small>{new Date(a.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small>
-                {a.cover_note && <p>{a.cover_note}</p>}
-                {a.contact && (href ? <a className="d-link" href={href}>{a.contact}</a> : <small>{a.contact}</small>)}
-                {resume && <a className="d-link" href={resume} target="_blank" rel="noopener noreferrer">View resume</a>}
+            <div className="jb-my" key={a.id}>
+              <div className="jb-my-head">
+                <span className="jb-logo big"><User size={26} /></span>
+                <div>
+                  <h3>{a.applicant_name || 'Applicant'}</h3>
+                  <p>{new Date(a.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                  <em className={`jb-st a-${a.status}`}>{APP_STATUS[a.status]}</em>
+                </div>
               </div>
-              <div className="d-card-actions wrap">
-                <button className="btn btn-outline d-small" onClick={() => chat(a)}>Chat</button>
-                {a.status !== 'shortlisted' && <button className="btn btn-outline d-small" onClick={() => setStatus(a, 'shortlisted')}>Shortlist</button>}
-                {a.status !== 'hired' && <button className="btn btn-primary d-small" onClick={() => setStatus(a, 'hired')}>Hire</button>}
-                {a.status !== 'rejected' && <button className="btn btn-outline d-small" onClick={() => setStatus(a, 'rejected')}>Reject</button>}
+              {a.cover_note && <p className="jb-desc full">{a.cover_note}</p>}
+              <div className="jb-tags">
+                {a.contact && (href ? <a href={href}><Send size={14} /> {a.contact}</a> : <span>{a.contact}</span>)}
+                {resume && <a href={resume} target="_blank" rel="noopener noreferrer"><FileText size={14} /> View resume</a>}
               </div>
+              <button className="jb-wide solid" onClick={() => chat(a)}><Send size={17} /> Chat</button>
+              {a.status !== 'shortlisted' && <button className="jb-wide" onClick={() => setStatus(a, 'shortlisted')}><CheckCircle2 size={17} /> Shortlist</button>}
+              {a.status !== 'hired' && <button className="jb-wide" onClick={() => setStatus(a, 'hired')}><Users size={17} /> Hire</button>}
+              {a.status !== 'rejected' && <button className="jb-wide" onClick={() => setStatus(a, 'rejected')}><X size={18} /> Reject</button>}
             </div>
           );
         })}
@@ -335,7 +339,7 @@ function ManageJobs({ user, startNew, onChat }) {
   const [formKey, setFormKey] = useState(0);
 
   const load = useCallback(async () => {
-    const b = await supabase.from('businesses').select('id,name,owner_id').eq('owner_id', user.id).order('created_at');
+    const b = await supabase.from('businesses').select('id,name,owner_id,logo_url').eq('owner_id', user.id).order('created_at');
     if (b.error) { setLoading(false); return setErr(fail(b.error)); }
     setBiz(b.data || []);
     if (!b.data || !b.data.length) { setLoading(false); return setJobs([]); }
@@ -383,19 +387,26 @@ function ManageJobs({ user, startNew, onChat }) {
         {loading && <p className="d-sub">Loading…</p>}
         {jobs.map((j) => (
           <div className={`jb-my ${j.status === 'open' ? '' : 'off'}`} key={j.id}>
-            <div className="d-card-main">
-              <b>{j.title} <span className={`d-status ${j.status === 'open' ? 'a-hired' : 'a-rejected'}`}>{j.status}</span></b>
-              <small>{bizOf(j.business_id)?.name}</small>
-              <Tags j={j} />
+            <div className="jb-my-head">
+              <span className="jb-logo big">{bizOf(j.business_id)?.logo_url ? <img src={bizOf(j.business_id).logo_url} alt="" /> : <Briefcase size={26} />}</span>
+              <div>
+                <h3>{j.title}</h3>
+                <p>{bizOf(j.business_id)?.name}</p>
+                {j.status !== 'open' && <em className="jb-closed">Closed</em>}
+              </div>
             </div>
-            <div className="d-card-actions wrap">
-              <button className="btn btn-primary d-small" onClick={() => setViewing(j)}>
-                Applicants ({(counts[j.id] && counts[j.id].all) || 0}{counts[j.id] && counts[j.id].fresh ? `, ${counts[j.id].fresh} new` : ''})
-              </button>
-              <button className="btn btn-outline d-small" onClick={() => setForm(j)}>Edit</button>
-              <button className="btn btn-outline d-small" onClick={() => toggle(j)}>{j.status === 'open' ? 'Close' : 'Reopen'}</button>
-              <button className="d-icon" onClick={() => remove(j)} aria-label="Delete job"><Trash2 size={16} /></button>
+            <div className="jb-tags">
+              <span><Briefcase size={14} /> {TYPES[j.job_type]}</span>
+              <span><MapPin size={14} /> {MODES[j.work_mode]}</span>
+              {j.city && <span><Building2 size={14} /> {j.city}</span>}
             </div>
+            {salary(j) && <span className="jb-paygreen">{salary(j)}</span>}
+            <button className="jb-wide solid" onClick={() => setViewing(j)}>
+              <Users size={19} /> Applicants ({(counts[j.id] && counts[j.id].all) || 0}{counts[j.id] && counts[j.id].fresh ? `, ${counts[j.id].fresh} new` : ''})
+            </button>
+            <button className="jb-wide" onClick={() => setForm(j)}><Pencil size={17} /> Edit</button>
+            <button className="jb-wide" onClick={() => toggle(j)}>{j.status === 'open' ? <><X size={18} /> Close</> : <><Rocket size={17} /> Reopen</>}</button>
+            <button className="jb-trash" onClick={() => remove(j)} aria-label="Delete job"><Trash2 size={18} /></button>
           </div>
         ))}
       </div>
@@ -425,7 +436,7 @@ function Applied({ user, onOpen }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const load = useCallback(() => {
-    supabase.from('job_applications').select('id,status,created_at,job:jobs(id,title,business:businesses(name))').eq('applicant_id', user.id).order('created_at', { ascending: false })
+    supabase.from('job_applications').select('id,status,created_at,job:jobs(id,title,job_type,work_mode,city,business:businesses(name,logo_url))').eq('applicant_id', user.id).order('created_at', { ascending: false })
       .then(({ data, error }) => (error ? setErr(fail(error)) : setRows(data || [])));
   }, [user.id]);
   useEffect(load, [load]);
@@ -435,20 +446,30 @@ function Applied({ user, onOpen }) {
     load();
   };
   return (
-    <div className="d-list">
+    <div className="jb-list">
       {err && <p className="msg error">{err}</p>}
       {!rows && !err && <p className="d-sub">Loading…</p>}
       {rows && rows.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>You have not applied to any jobs yet.</p></div>}
       {(rows || []).map((a) => (
-        <div className="d-card col" key={a.id}>
-          <div className="d-card-main">
-            <b>{a.job?.title || 'Job removed'} <span className={`d-status a-${a.status}`}>{APP_STATUS[a.status]}</span></b>
-            <small>{a.job?.business?.name} · {new Date(a.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small>
+        <div className="jb-my" key={a.id}>
+          <div className="jb-my-head">
+            <span className="jb-logo big">{a.job?.business?.logo_url ? <img src={a.job.business.logo_url} alt="" /> : <Briefcase size={26} />}</span>
+            <div>
+              <h3>{a.job?.title || 'Job removed'}</h3>
+              <p>{a.job?.business?.name}</p>
+              <em className={`jb-st a-${a.status}`}>{APP_STATUS[a.status]}</em>
+            </div>
           </div>
-          <div className="d-card-actions wrap">
-            {a.job && <button className="btn btn-outline d-small" onClick={() => onOpen(a.job.id)}>View job</button>}
-            {a.status === 'applied' && <button className="btn btn-outline d-small" onClick={() => withdraw(a)}>Withdraw</button>}
-          </div>
+          {a.job && (
+            <div className="jb-tags">
+              {a.job.job_type && <span><Briefcase size={14} /> {TYPES[a.job.job_type]}</span>}
+              {a.job.work_mode && <span><MapPin size={14} /> {MODES[a.job.work_mode]}</span>}
+              {a.job.city && <span><Building2 size={14} /> {a.job.city}</span>}
+            </div>
+          )}
+          <small className="jb-date">Applied on {new Date(a.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+          {a.job && <button className="jb-wide solid" onClick={() => onOpen(a.job.id)}><Briefcase size={18} /> View job</button>}
+          {a.status === 'applied' && <button className="jb-wide" onClick={() => withdraw(a)}><X size={18} /> Withdraw</button>}
         </div>
       ))}
     </div>
