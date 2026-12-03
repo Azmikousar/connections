@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Search, ArrowLeft, Bookmark, MapPin, X, Plus, Trash2, Users, Building2 } from 'lucide-react';
+import { Briefcase, Search, ArrowLeft, Bookmark, MapPin, X, Plus, Trash2, Users, Building2, Home, Clock, FileText, Laptop, GraduationCap, SlidersHorizontal, CheckCircle2, User, Wallet, ArrowRight, Send, Tag, ChevronRight, ChevronDown, LayoutGrid, Rocket } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { openConversation, chatError } from '../../lib/chat';
 import { safeUrl, setupError } from '../../lib/util';
@@ -27,16 +27,27 @@ function Tags({ j }) {
   );
 }
 
-function JobCard({ j, onOpen }) {
+function JobCard({ j, onOpen, saved, onSave }) {
+  const pay = salary(j);
   return (
-    <div className="d-card click" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
-      <span className="d-card-ico">{j.business?.logo_url ? <img src={j.business.logo_url} alt="" /> : <Briefcase size={22} />}</span>
-      <div className="d-card-main">
-        <b>{j.title}</b>
-        <small>{j.business?.name}</small>
-        <Tags j={j} />
+    <article className="jb-card">
+      <div className="jb-card-top">
+        <span className="jb-logo">{j.business?.logo_url ? <img src={j.business.logo_url} alt="" /> : <Briefcase size={24} />}</span>
+        {onSave && <button className={`jb-save ${saved ? 'on' : ''}`} onClick={() => onSave(j.id)} aria-label={saved ? 'Unsave' : 'Save'}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></button>}
       </div>
-    </div>
+      <h3 onClick={onOpen}>{j.title}</h3>
+      <p className="jb-co"><Building2 size={16} /> {j.business?.name}</p>
+      <div className="jb-tags">
+        <span><Clock size={14} /> {TYPES[j.job_type]}</span>
+        <span><MapPin size={14} /> {MODES[j.work_mode]}</span>
+        {j.city && <span><MapPin size={14} /> {j.city}</span>}
+      </div>
+      {j.description && <p className="jb-desc">{j.description}</p>}
+      <div className="jb-foot">
+        {pay ? <span className="jb-pay"><Wallet size={17} /> {pay}</span> : <span className="jb-pay none">Pay not disclosed</span>}
+        <button className="jb-apply" onClick={onOpen}>Apply Now <ArrowRight size={16} /></button>
+      </div>
+    </article>
   );
 }
 
@@ -159,7 +170,9 @@ function JobPage({ id, user, name, onBack, onOpenBusiness, onToast }) {
 }
 
 /* ---------- Post / edit job ---------- */
-function JobForm({ businesses, initial, onDone, onCancel }) {
+const TYPE_ICON = { full_time: Briefcase, part_time: Clock, contract: FileText, freelance: Laptop, internship: GraduationCap };
+
+function JobForm({ businesses, initial, onDone, onCancel, collapsed, onToggle }) {
   const [f, setF] = useState({
     business_id: initial?.business_id || businesses[0]?.id || '',
     title: initial?.title || '',
@@ -195,37 +208,50 @@ function JobForm({ businesses, initial, onDone, onCancel }) {
   };
 
   return (
-    <form className="d-pform" onSubmit={submit}>
-      <div className="d-form-head">
-        <h3>{initial ? 'Edit job' : 'Post a job'}</h3>
-        <button type="button" className="d-icon" onClick={onCancel} aria-label="Close"><X size={18} /></button>
+    <form className="jb-form" onSubmit={submit}>
+      <div className="jb-form-head" onClick={onToggle} role={onToggle ? 'button' : undefined}>
+        <span className="jb-plus">{initial ? <FileText size={24} /> : <Plus size={28} />}</span>
+        <div><h3>{initial ? 'Edit Job' : 'Post a Job'}</h3><p>{initial ? 'Update your job opening' : 'Share your job opening with our community'}</p></div>
+        {onToggle && <span className="jb-chev">{collapsed ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>}
+        {onCancel && <button type="button" className="jb-chev" onClick={onCancel} aria-label="Close"><X size={18} /></button>}
       </div>
-      {!initial && (
-        <label className="d-field"><span>Business *</span>
-          <select required value={f.business_id} onChange={set('business_id')}>
-            {businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select></label>
+      {!collapsed && (
+        <>
+          {!initial && (
+            <label className="jb-field"><span><Briefcase size={16} /> Business *</span>
+              <div className="jb-input"><Building2 size={18} />
+                <select required value={f.business_id} onChange={set('business_id')}>
+                  {businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select></div></label>
+          )}
+          <label className="jb-field"><span><Tag size={16} /> Job Title *</span>
+            <div className="jb-input"><Briefcase size={18} />
+              <input required minLength={3} maxLength={120} value={f.title} onChange={set('title')} placeholder="e.g. Sales Executive" /></div></label>
+          <label className="jb-field"><span><FileText size={16} /> Description</span>
+            <div className="jb-input area"><textarea rows={4} maxLength={4000} value={f.description} onChange={set('description')} placeholder="Add job details, responsibilities and benefits…" /></div></label>
+          <div className="jb-field"><span><LayoutGrid size={16} /> Job Type</span>
+            <div className="jb-pills">
+              {Object.entries(TYPES).map(([k, v]) => {
+                const Ic = TYPE_ICON[k];
+                return <button type="button" key={k} className={f.job_type === k ? 'on' : ''} onClick={() => setF({ ...f, job_type: k })}><Ic size={15} /> {v}</button>;
+              })}
+            </div></div>
+          <div className="jb-field"><span><Home size={16} /> Work Mode</span>
+            <div className="jb-pills">
+              {Object.entries(MODES).map(([k, v]) => <button type="button" key={k} className={f.work_mode === k ? 'on' : ''} onClick={() => setF({ ...f, work_mode: k })}>{v}</button>)}
+            </div></div>
+          <label className="jb-field"><span><MapPin size={16} /> City</span>
+            <div className="jb-input"><MapPin size={18} /><input value={f.city} onChange={set('city')} placeholder="e.g. Hyderabad" /></div></label>
+          <div className="jb-two">
+            <label className="jb-field"><span><Wallet size={16} /> Pay from (₹/month)</span>
+              <div className="jb-input"><input type="number" min="0" value={f.salary_min} onChange={set('salary_min')} placeholder="0" /></div></label>
+            <label className="jb-field"><span><Wallet size={16} /> Pay up to (₹/month)</span>
+              <div className="jb-input"><input type="number" min="0" value={f.salary_max} onChange={set('salary_max')} placeholder="0" /></div></label>
+          </div>
+          {err && <p className="msg error">{err}</p>}
+          <button className="jb-post" disabled={busy}><Send size={19} /> {busy ? 'Saving…' : initial ? 'Save changes' : 'Post Job'}</button>
+        </>
       )}
-      <label className="d-field"><span>Job title *</span>
-        <input required minLength={3} maxLength={120} value={f.title} onChange={set('title')} placeholder="e.g. Sales executive" /></label>
-      <label className="d-field"><span>Description</span>
-        <textarea rows={5} maxLength={4000} value={f.description} onChange={set('description')} placeholder="Responsibilities, requirements, benefits…" /></label>
-      <div className="d-two">
-        <label className="d-field"><span>Type</span>
-          <select value={f.job_type} onChange={set('job_type')}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="d-field"><span>Work mode</span>
-          <select value={f.work_mode} onChange={set('work_mode')}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-      </div>
-      <label className="d-field"><span>City</span>
-        <input value={f.city} onChange={set('city')} placeholder="e.g. Hyderabad" /></label>
-      <div className="d-two">
-        <label className="d-field"><span>Pay from (₹ / month)</span>
-          <input type="number" min="0" value={f.salary_min} onChange={set('salary_min')} /></label>
-        <label className="d-field"><span>Pay up to (₹ / month)</span>
-          <input type="number" min="0" value={f.salary_max} onChange={set('salary_max')} /></label>
-      </div>
-      {err && <p className="msg error">{err}</p>}
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Post job'}</button>
     </form>
   );
 }
@@ -305,6 +331,8 @@ function ManageJobs({ user, startNew, onChat }) {
   const [err, setErr] = useState('');
   const [form, setForm] = useState(startNew ? 'new' : null);
   const [viewing, setViewing] = useState(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   const load = useCallback(async () => {
     const b = await supabase.from('businesses').select('id,name,owner_id').eq('owner_id', user.id).order('created_at');
@@ -339,19 +367,22 @@ function ManageJobs({ user, startNew, onChat }) {
   const bizOf = (id) => biz.find((b) => b.id === id);
 
   if (viewing) return <Applicants job={viewing} business={bizOf(viewing.business_id)} user={user} onBack={() => { setViewing(null); load(); }} onChat={onChat} />;
-  if (form) return <JobForm businesses={biz} initial={form === 'new' ? null : form} onCancel={() => setForm(null)} onDone={() => { setForm(null); load(); }} />;
+  if (form && form !== 'new') return <JobForm businesses={biz} initial={form} onCancel={() => setForm(null)} onDone={() => { setForm(null); load(); }} />;
 
   return (
-    <div>
+    <div className="jb-manage">
       {err && <p className="msg error">{err}</p>}
       {!loading && biz.length === 0 && !err && (
         <div className="d-empty"><Building2 size={22} /><p>Create a business first (My Business) to post jobs.</p></div>
       )}
-      {biz.length > 0 && <button className="btn btn-primary d-cta left" onClick={() => setForm('new')}><Plus size={18} /> Post a job</button>}
-      <div className="d-list">
+      {biz.length > 0 && (
+        <JobForm key={formKey} businesses={biz} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
+          onDone={() => { setFormKey(formKey + 1); load(); }} />
+      )}
+      <div className="jb-mylist">
         {loading && <p className="d-sub">Loading…</p>}
         {jobs.map((j) => (
-          <div className={`d-card col ${j.status === 'open' ? '' : 'off'}`} key={j.id}>
+          <div className={`jb-my ${j.status === 'open' ? '' : 'off'}`} key={j.id}>
             <div className="d-card-main">
               <b>{j.title} <span className={`d-status ${j.status === 'open' ? 'a-hired' : 'a-rejected'}`}>{j.status}</span></b>
               <small>{bizOf(j.business_id)?.name}</small>
@@ -373,7 +404,7 @@ function ManageJobs({ user, startNew, onChat }) {
 }
 
 /* ---------- Saved / Applied ---------- */
-function SavedJobs({ user, onOpen }) {
+function SavedJobs({ user, onOpen, onSave, savedIds }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -381,11 +412,11 @@ function SavedJobs({ user, onOpen }) {
       .then(({ data, error }) => (error ? setErr(fail(error)) : setRows((data || []).map((r) => r.job).filter(Boolean))));
   }, [user.id]);
   return (
-    <div className="d-list">
+    <div className="jb-list">
       {err && <p className="msg error">{err}</p>}
       {!rows && !err && <p className="d-sub">Loading…</p>}
       {rows && rows.length === 0 && <div className="d-empty"><Bookmark size={22} /><p>No saved jobs yet.</p></div>}
-      {(rows || []).map((j) => <JobCard key={j.id} j={j} onOpen={() => onOpen(j.id)} />)}
+      {(rows || []).map((j) => <JobCard key={j.id} j={j} onOpen={() => onOpen(j.id)} saved={savedIds.has(j.id)} onSave={onSave} />)}
     </div>
   );
 }
@@ -425,15 +456,48 @@ function Applied({ user, onOpen }) {
 }
 
 /* ---------- Main ---------- */
+const CHIPS = [['', 'All', null], ['remote', 'Remote', Home], ['full_time', 'Full-time', Clock], ['part_time', 'Part-time', Briefcase], ['contract', 'Contract', FileText], ['freelance', 'Freelance', Laptop], ['internship', 'Internship', GraduationCap]];
+
+function HeroArt() {
+  return (
+    <svg viewBox="0 0 170 150" className="jb-art" aria-hidden="true">
+      <ellipse cx="85" cy="138" rx="60" ry="7" fill="rgba(124,58,237,0.18)" />
+      <path d="M60 52v-10a10 10 0 0 1 10-10h24a10 10 0 0 1 10 10v10" fill="none" stroke="#5b21b6" strokeWidth="9" strokeLinecap="round" />
+      <rect x="28" y="50" width="104" height="76" rx="14" fill="#7c3aed" />
+      <path d="M28 82h104" stroke="#5b21b6" strokeWidth="5" />
+      <rect x="71" y="74" width="18" height="20" rx="4" fill="#ede4ff" />
+      <rect x="96" y="62" width="62" height="70" rx="10" fill="#fff" transform="rotate(6 127 97)" />
+      <circle cx="118" cy="82" r="7" fill="#7c3aed" /><path d="M106 102q12-14 24 0z" fill="#7c3aed" />
+      <path d="M132 80h18M132 90h18M110 112h40" stroke="#c4b5fd" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="140" cy="116" r="14" fill="rgba(255,255,255,0.35)" stroke="#4c1d95" strokeWidth="5" />
+      <path d="M150 126l12 12" stroke="#4c1d95" strokeWidth="7" strokeLinecap="round" />
+      <path d="M118 14l-6-10M130 20l8-8M104 20l-10-6" stroke="#6d28d9" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function JobsView({ user, name, intent, onOpenBusiness, onChat, onToast }) {
   const [tab, setTab] = useState(intent && intent.post ? 'manage' : (intent && intent.tab) || 'browse');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
-  const [remote, setRemote] = useState(false);
+  const [mode, setMode] = useState('');
+  const [showFilter, setShowFilter] = useState(false);
   const [rows, setRows] = useState([]);
+  const [savedIds, setSavedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [openId, setOpenId] = useState(null);
+
+  useEffect(() => {
+    supabase.from('saved_jobs').select('job_id').eq('user_id', user.id).then(({ data }) => setSavedIds(new Set((data || []).map((r) => r.job_id))));
+  }, [user.id, tab]);
+
+  const toggleSave = async (id) => {
+    const next = new Set(savedIds);
+    if (next.has(id)) { next.delete(id); await supabase.from('saved_jobs').delete().eq('job_id', id).eq('user_id', user.id); }
+    else { next.add(id); await supabase.from('saved_jobs').insert({ job_id: id, user_id: user.id }); }
+    setSavedIds(next);
+  };
 
   useEffect(() => {
     if (tab !== 'browse') return undefined;
@@ -443,48 +507,70 @@ export default function JobsView({ user, name, intent, onOpenBusiness, onChat, o
       const term = q.trim().replace(/[%,()]/g, ' ');
       if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%,city.ilike.%${term}%`);
       if (type) query = query.eq('job_type', type);
-      if (remote) query = query.eq('work_mode', 'remote');
+      if (mode) query = query.eq('work_mode', mode);
       const { data, error } = await query;
       setLoading(false);
       if (error) setErr(fail(error));
       else { setErr(''); setRows(data || []); }
     }, 250);
     return () => clearTimeout(t);
-  }, [q, type, remote, tab]);
+  }, [q, type, mode, tab]);
 
   if (openId) return <JobPage id={openId} user={user} name={name} onBack={() => setOpenId(null)} onOpenBusiness={onOpenBusiness} onToast={onToast} />;
 
-  return (
-    <div>
-      <h2 className="d-title">Jobs & Careers</h2>
-      <p className="d-sub">Find work, or hire people for your business.</p>
+  const pick = (k) => {
+    if (k === '') { setType(''); setMode(''); }
+    else if (k === 'remote') { setMode(mode === 'remote' ? '' : 'remote'); }
+    else setType(type === k ? '' : k);
+  };
+  const isOn = (k) => (k === '' ? !type && !mode : k === 'remote' ? mode === 'remote' : type === k);
 
-      <div className="d-tabsbar" role="tablist">
-        {[['browse', 'Browse'], ['saved', 'Saved'], ['applied', 'Applied'], ['manage', 'My jobs']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+  return (
+    <div className="jb">
+      <section className="jb-hero">
+        <div>
+          <h1><span>Jobs &amp;</span><b>Careers</b></h1>
+          <p>Find work, or hire people for your business.</p>
+          <i aria-hidden="true" />
+        </div>
+        <HeroArt />
+      </section>
+
+      <div className="jb-tabs" role="tablist">
+        {[['browse', 'Browse', Briefcase], ['saved', 'Saved', Bookmark], ['applied', 'Applied', CheckCircle2], ['manage', 'My Jobs', Rocket]].map(([id, label, Ic]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Ic size={16} /> {label}</button>
         ))}
       </div>
 
-      {tab === 'saved' && <SavedJobs user={user} onOpen={setOpenId} />}
+      {tab === 'saved' && <SavedJobs user={user} onOpen={setOpenId} onSave={toggleSave} savedIds={savedIds} />}
       {tab === 'applied' && <Applied user={user} onOpen={setOpenId} />}
       {tab === 'manage' && <ManageJobs user={user} startNew={!!(intent && intent.post)} onChat={onChat} />}
       {tab === 'browse' && (
         <>
-          <label className="d-search">
-            <Search size={18} />
-            <input placeholder="Search jobs, skills or city…" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          <div className="d-chips">
-            <button className={`d-chip ${remote ? 'on' : ''}`} onClick={() => setRemote(!remote)}>Remote</button>
-            {Object.entries(TYPES).map(([k, v]) => (
-              <button key={k} className={`d-chip ${type === k ? 'on' : ''}`} onClick={() => setType(type === k ? '' : k)}>{v}</button>
+          <div className="jb-searchrow">
+            <label className="jb-search">
+              <Search size={20} />
+              <input placeholder="Search jobs, skills or city…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            <button className={`jb-filter ${showFilter || (mode && mode !== 'remote') ? 'on' : ''}`} onClick={() => setShowFilter(!showFilter)} aria-label="Filters"><SlidersHorizontal size={20} /></button>
+          </div>
+          {showFilter && (
+            <div className="jb-chips mode">
+              {Object.entries(MODES).map(([k, v]) => (
+                <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(mode === k ? '' : k)}>{v}</button>
+              ))}
+            </div>
+          )}
+          <div className="jb-chips">
+            {CHIPS.map(([k, label, Ic]) => (
+              <button key={k || 'all'} className={isOn(k) ? 'on' : ''} onClick={() => pick(k)}>{Ic && <Ic size={16} />} {label}</button>
             ))}
           </div>
           {err && <p className="msg error d-gap">{err}</p>}
           {loading && <p className="d-sub d-gap">Loading…</p>}
-          {!loading && !err && rows.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>No jobs found. Employers can post jobs from the Create button or the My jobs tab.</p></div>}
-          <div className="d-list">
-            {rows.map((j) => <JobCard key={j.id} j={j} onOpen={() => setOpenId(j.id)} />)}
+          {!loading && !err && rows.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>No jobs found. Employers can post jobs from the Create button or the My Jobs tab.</p></div>}
+          <div className="jb-list">
+            {rows.map((j) => <JobCard key={j.id} j={j} onOpen={() => setOpenId(j.id)} saved={savedIds.has(j.id)} onSave={toggleSave} />)}
           </div>
         </>
       )}
