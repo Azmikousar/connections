@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, MapPin, ArrowLeft, Wrench, X, Briefcase, BadgeCheck, MoreHorizontal, Eye, Search, Settings, Package, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, MapPin, ArrowLeft, Wrench, X, Briefcase, Copy, Smartphone, Globe, Palette, Code, MessageSquare, BarChart3, Clock, ChevronRight, Lightbulb, EyeOff, BadgeCheck, MoreHorizontal, Eye, Search, Settings, Package, ShoppingBag, ArrowRight, Share2 as Share } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories, priceText, dbError } from '../../lib/db';
 import { uploadImage } from '../../lib/upload';
@@ -7,6 +7,8 @@ import { openConversation, chatError } from '../../lib/chat';
 import ImagePick from '../ImagePick.jsx';
 import ProductsManager from './ProductsManager.jsx';
 import OrdersManager from './OrdersManager.jsx';
+import MbHero, { shareBusiness } from './MbHero.jsx';
+import Avatar from '../Avatar.jsx';
 
 const STATUS = {
   active: 'Open',
@@ -90,11 +92,16 @@ function BusinessForm({ initial, userId, cats, onDone, onCancel }) {
 }
 
 /* ---------- Services of one business ---------- */
+const modeText = (m) => (m === 'both' ? 'Online & In Person' : m === 'online' ? 'Online' : 'In Person');
+const svcIcon = (t) => (/app|mobile/i.test(t) ? Smartphone : /web|site/i.test(t) ? Globe : /design|ui|ux|graphic/i.test(t) ? Palette : /dev|code|software/i.test(t) ? Code : Wrench);
+
 function ServicesManager({ business, cats, onBack }) {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [menu, setMenu] = useState(null);
   const [busy, setBusy] = useState(false);
   const blank = { title: '', description: '', category_id: business.category_id || '', pricing_type: 'fixed', price: '', mode: 'offline' };
   const [f, setF] = useState(blank);
@@ -113,55 +120,73 @@ function ServicesManager({ business, cats, onBack }) {
 
   useEffect(() => { load(); }, [load]);
 
+  const startEdit = (sv) => {
+    setF({ title: sv.title, description: sv.description || '', category_id: sv.category_id || '', pricing_type: sv.pricing_type, price: sv.price == null ? '' : String(sv.price), mode: sv.mode });
+    setEditId(sv.id);
+    setAdding(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const rowOf = () => ({
+    business_id: business.id,
+    title: f.title.trim(),
+    description: f.description.trim() || null,
+    category_id: f.category_id || null,
+    pricing_type: f.pricing_type,
+    price: f.pricing_type === 'quote' || f.price === '' ? null : Number(f.price),
+    mode: f.mode,
+  });
+
   const add = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr('');
-    const row = {
-      business_id: business.id,
-      title: f.title.trim(),
-      description: f.description.trim() || null,
-      category_id: f.category_id || null,
-      pricing_type: f.pricing_type,
-      price: f.pricing_type === 'quote' || f.price === '' ? null : Number(f.price),
-      mode: f.mode,
-    };
-    const { error } = await supabase.from('services').insert(row);
+    const { error } = editId
+      ? await supabase.from('services').update(rowOf()).eq('id', editId)
+      : await supabase.from('services').insert(rowOf());
     setBusy(false);
     if (error) return setErr(dbError(error));
     setF(blank);
     setAdding(false);
+    setEditId(null);
     load();
   };
 
-  const toggle = async (s) => {
-    await supabase.from('services').update({ active: !s.active }).eq('id', s.id);
+  const toggle = async (sv) => {
+    await supabase.from('services').update({ active: !sv.active }).eq('id', sv.id);
     load();
   };
 
-  const remove = async (s) => {
-    if (!window.confirm(`Delete service "${s.title}"?`)) return;
-    await supabase.from('services').delete().eq('id', s.id);
+  const duplicate = async (sv) => {
+    const { error } = await supabase.from('services').insert({
+      business_id: business.id, title: `${sv.title} (copy)`, description: sv.description, category_id: sv.category_id,
+      pricing_type: sv.pricing_type, price: sv.price, mode: sv.mode,
+    });
+    if (error) setErr(dbError(error)); else load();
+  };
+
+  const remove = async (sv) => {
+    setMenu(null);
+    if (!window.confirm(`Delete service "${sv.title}"?`)) return;
+    await supabase.from('services').delete().eq('id', sv.id);
     load();
   };
 
   return (
-    <div>
-      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My businesses</button>
-      <h2 className="d-title">{business.name}</h2>
-      <p className="d-sub">Services you offer under this business.</p>
+    <div className="mb-sub">
+      <MbHero art="svc" title="Enquiry Services" text="Tell customers about the services you offer." onBack={onBack} />
 
       {err && <p className="msg error">{err}</p>}
 
       {!adding && (
-        <button className="btn btn-primary d-cta left" onClick={() => setAdding(true)}><Plus size={18} /> Add service</button>
+        <button className="mb-create" onClick={() => { setF(blank); setEditId(null); setAdding(true); }}><Plus size={20} /> Add Service</button>
       )}
 
       {adding && (
         <form className="d-pform" onSubmit={add}>
           <div className="d-form-head">
-            <h3>New service</h3>
-            <button type="button" className="d-icon" onClick={() => setAdding(false)} aria-label="Close"><X size={18} /></button>
+            <h3>{editId ? 'Edit service' : 'New service'}</h3>
+            <button type="button" className="d-icon" onClick={() => { setAdding(false); setEditId(null); }} aria-label="Close"><X size={18} /></button>
           </div>
           <label className="d-field"><span>Service title *</span>
             <input value={f.title} onChange={set('title')} required minLength={2} maxLength={120} placeholder="e.g. Birthday cake (1 kg)" /></label>
@@ -190,36 +215,54 @@ function ServicesManager({ business, cats, onBack }) {
               <option value="online">Online</option>
               <option value="both">Online and in person</option>
             </select></label>
-          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Add service'}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : editId ? 'Save changes' : 'Add service'}</button>
         </form>
       )}
 
-      <div className="d-list">
+      <div className="mb-items">
         {loading && <p className="d-sub">Loading…</p>}
         {!loading && services.length === 0 && !adding && (
           <div className="d-empty"><Wrench size={22} /><p>No services yet. Add your first one.</p></div>
         )}
-        {services.map((s) => (
-          <div className={`d-card ${s.active ? '' : 'off'}`} key={s.id}>
-            <div className="d-card-main">
-              <b>{s.title}</b>
-              <small>{s.category?.name || 'Uncategorised'} · {priceText(s)} · {s.mode === 'both' ? 'Online & in person' : s.mode === 'online' ? 'Online' : 'In person'}</small>
-              {s.description && <p>{s.description}</p>}
-            </div>
-            <div className="d-card-actions">
-              <button className="d-chip" onClick={() => toggle(s)}>{s.active ? 'Visible' : 'Hidden'}</button>
-              <button className="d-icon" onClick={() => remove(s)} aria-label="Delete service"><Trash2 size={16} /></button>
-            </div>
-          </div>
-        ))}
+        {services.map((sv) => {
+          const Ic = svcIcon(sv.title);
+          return (
+            <article className={`mb-item ${sv.active ? '' : 'off'}`} key={sv.id}>
+              <div className="mb-item-top">
+                <span className="mb-item-ico"><Ic size={26} /></span>
+                <div className="mb-item-main">
+                  <b>{sv.title}</b>
+                  {sv.description && <p>{sv.description}</p>}
+                  <small>{priceText(sv)} · {modeText(sv.mode)}</small>
+                </div>
+                <div className="mb-item-side">
+                  <button className="mb-vis" onClick={() => toggle(sv)}>{sv.active ? <Eye size={13} /> : <EyeOff size={13} />} {sv.active ? 'Visible' : 'Hidden'}</button>
+                  <div className="mb-more">
+                    <button onClick={() => setMenu(menu === sv.id ? null : sv.id)} aria-label="More"><MoreHorizontal size={18} /></button>
+                    {menu === sv.id && <div className="mb-menu"><button className="del" onClick={() => remove(sv)}><Trash2 size={14} /> Delete</button></div>}
+                  </div>
+                </div>
+              </div>
+              <div className="mb-item-acts">
+                <button onClick={() => startEdit(sv)}><Pencil size={14} /> Edit</button>
+                <button onClick={() => duplicate(sv)}><Copy size={14} /> Duplicate</button>
+                <button onClick={() => shareBusiness(business, (m) => setErr(m))}><Share size={14} /> Share</button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /* ---------- Enquiries inbox for one business ---------- */
-function EnquiriesManager({ business, onBack, onChat }) {
+const ENQ = { new: ['New', 'new'], contacted: ['In Progress', 'prog'], closed: ['Resolved', 'done'] };
+
+function EnquiriesManager({ business, onBack, onChat, go }) {
   const [rows, setRows] = useState([]);
+  const [pics, setPics] = useState({});
+  const [open, setOpen] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
@@ -233,7 +276,14 @@ function EnquiriesManager({ business, onBack, onChat }) {
     if (error) setErr(/does not exist|schema cache|relation/i.test(error.message)
       ? 'Enquiries are not set up yet. Run supabase/phase1b_enquiries.sql in the Supabase SQL Editor.'
       : dbError(error));
-    else { setErr(''); setRows(data || []); }
+    else {
+      setErr(''); setRows(data || []);
+      const ids = [...new Set((data || []).map((r) => r.sender_id).filter(Boolean))];
+      if (ids.length) {
+        const pr = await supabase.from('profiles').select('id,avatar_url').in('id', ids);
+        setPics(Object.fromEntries((pr.data || []).map((x) => [x.id, x.avatar_url])));
+      }
+    }
   }, [business.id]);
 
   useEffect(() => { load(); }, [load]);
@@ -255,41 +305,59 @@ function EnquiriesManager({ business, onBack, onChat }) {
   const contactHref = (c) => (!c ? null : c.includes('@') ? `mailto:${c}` : /^[+\d][\d\s()+-]{6,}$/.test(c) ? `tel:${c.replace(/[^+\d]/g, '')}` : null);
 
   return (
-    <div>
-      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My businesses</button>
-      <h2 className="d-title">Enquiries</h2>
-      <p className="d-sub">Messages and quote requests sent to {business.name}.</p>
+    <div className="mb-sub">
+      <MbHero art="enq" title="Enquiries" text="Manage customer enquiries and grow your business." onBack={onBack} />
+
+      <div className="mb-seg">
+        <button className="on"><MessageSquare size={17} /> Enquiries</button>
+        <button onClick={() => go && go('analytics')}><BarChart3 size={17} /> Analytics</button>
+      </div>
+
       {err && <p className="msg error">{err}</p>}
-      <div className="d-list">
+      <div className="mb-items">
         {loading && <p className="d-sub">Loading…</p>}
         {!loading && !err && rows.length === 0 && (
-          <div className="d-empty"><Wrench size={22} /><p>No enquiries yet. Share your business page to get them.</p></div>
+          <div className="d-empty"><MessageSquare size={22} /><p>No enquiries yet. Share your business page to get them.</p></div>
         )}
         {rows.map((r) => {
           const href = contactHref(r.sender_contact);
+          const [label, cls] = ENQ[r.status] || ENQ.new;
+          const isOpen = open === r.id;
           return (
-            <div className="d-card" key={r.id}>
-              <div className="d-card-main">
-                <b>{r.sender_name || 'Someone'} <span className={`d-status ${r.status}`}>{r.status}</span></b>
-                <small>
-                  {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  {r.service?.title && <> · {r.service.title}</>}
-                </small>
-                <p>{r.message}</p>
-                {r.sender_contact && (href ? <a className="d-link" href={href}>{r.sender_contact}</a> : <small>{r.sender_contact}</small>)}
+            <article className="mb-enq" key={r.id}>
+              <div className="mb-enq-top" onClick={() => setOpen(isOpen ? null : r.id)}>
+                <Avatar url={pics[r.sender_id] || null} name={r.sender_name || 'Someone'} />
+                <div className="mb-enq-main">
+                  <b>{r.sender_name || 'Someone'} <span className={`mb-pill ${cls}`}>{label}</span></b>
+                  <small><Clock size={13} /> {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} • {new Date(r.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}{r.service?.title && <> · {r.service.title}</>}</small>
+                  <p className={isOpen ? 'full' : ''}>{r.message}</p>
+                </div>
+                <ChevronRight size={18} className={`mb-chev ${isOpen ? 'open' : ''}`} />
               </div>
-              <div className="d-card-actions">
-                <button className="btn btn-outline d-small" onClick={() => reply(r)}>Reply in chat</button>
-                <select className="d-select" value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} aria-label="Status">
-                  <option value="new">New</option>
-                  <option value="contacted">Contacted</option>
-                  <option value="closed">Closed</option>
-                </select>
+              {isOpen && (
+                <div className="mb-enq-det">
+                  {r.sender_contact && (href ? <a href={href}>{r.sender_contact}</a> : <span>{r.sender_contact}</span>)}
+                  <select value={r.status} onChange={(e) => setStatus(r.id, e.target.value)} aria-label="Status">
+                    <option value="new">New</option>
+                    <option value="contacted">In Progress</option>
+                    <option value="closed">Resolved</option>
+                  </select>
+                </div>
+              )}
+              <div className="mb-enq-acts">
+                <button className="solid" onClick={() => reply(r)}><MessageSquare size={14} /> Reply</button>
+                <button onClick={() => setOpen(isOpen ? null : r.id)}>{isOpen ? 'Hide Details' : 'View Details'}</button>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
+
+      <button className="mb-tip" onClick={() => go && go('messages')}>
+        <Lightbulb size={22} />
+        <span><b>Quick Tip</b><small>Respond promptly to build strong connections!</small></span>
+        <ChevronRight size={18} />
+      </button>
     </div>
   );
 }
@@ -327,9 +395,9 @@ export default function MyBusinessView({ user, intent, onOpen, onChat, go }) {
     else load();
   };
 
-  if (prodBiz) return <ProductsManager business={prodBiz} cats={cats} userId={user.id} onBack={() => setProdBiz(null)} />;
+  if (prodBiz) return <ProductsManager business={prodBiz} cats={cats} userId={user.id} onBack={() => setProdBiz(null)} onOrders={() => { setOrdBiz(prodBiz); setProdBiz(null); }} />;
   if (ordBiz) return <OrdersManager business={ordBiz} onBack={() => setOrdBiz(null)} onChat={onChat} />;
-  if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} onChat={onChat} />;
+  if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} onChat={onChat} go={go} />;
   if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
 
   if (form)
