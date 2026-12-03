@@ -1874,3 +1874,62 @@ html:has(.ev), body:has(.ev) { background: #09041a; }
 .ev-field textarea { height: auto; }
 .ev-addrow input, .ev-agadd input { height: 44px; }
 .ev-form { overflow: hidden; }
+
+/* ===== Events: white / light purple theme (overrides the dark one) ===== */
+html:has(.ev), body:has(.ev) { background: #fbfaff; }
+.d-app:has(.ev) { background: radial-gradient(ellipse 80% 260px at 100% 0, rgba(196,170,255,0.5), rgba(196,170,255,0) 70%), linear-gradient(180deg, #efe6ff 0, #f7f2ff 240px, #fbfaff 420px), #fbfaff; }
+.d-app:has(.ev) .d-top .d-icon, .d-app:has(.ev) .d-ws-btn { background: #fff; border: 1px solid #e3d6fb; color: #5b21b6; box-shadow: 0 6px 16px rgba(112,36,220,0.14); }
+.d-app:has(.ev) .d-top .avatar { border: 2px solid #fff; box-shadow: 0 6px 16px rgba(46,16,101,0.2); }
+.d-app:has(.ev) .d-ws-menu { background: #fff; border-color: #e9ddff; }
+.d-app:has(.ev) .d-ws-menu button { color: #3b0f8c; }
+.d-app:has(.ev) .d-tabs { background: rgba(255,255,255,0.94); border-top: 1px solid #ece7fb; box-shadow: 0 -8px 24px rgba(76,29,149,0.08); }
+.d-app:has(.ev) .d-tab { color: var(--muted); }
+.d-app:has(.ev) .d-tab.on { color: var(--purple-600); }
+.ev { color: #1f0b4a; }
+.ev-top h1 { color: #1f0b4a; }
+.ev-top p, .ev-note { color: #5b5075; }
+.ev-tabs { background: #fff; border-color: #e9ddff; box-shadow: 0 8px 20px rgba(109,40,217,0.08); }
+.ev-tabs button { color: #3b0f8c; }
+.ev-tabs button.on { color: #fff; }
+.ev-search { background: #fff; border-color: #e3d6fb; color: #5b21b6; box-shadow: 0 6px 16px rgba(109,40,217,0.07); }
+.ev-search input { color: #1f0b4a; }
+.ev-search input::placeholder { color: #9a90b8; }
+.ev-feat, .ev-card, .ev-row, .ev-form { background: #fff; border-color: #ece4ff; box-shadow: 0 10px 24px rgba(109,40,217,0.08); }
+.ev-meta span { background: #efe6ff; color: #5b21b6; }
+.ev-meta b, .ev-card h3, .ev-row-main b, .ev-sub, .ev-fhead h3, .ev-agenda b, .ev-people b, .ev-org b, .ev-acts b { color: #1f0b4a; }
+.ev-meta small, .ev-agenda small, .ev-row-main small, .ev-org small, .ev-people small, .ev-card-head button { color: #5b5075; }
+.ev-meta > div + div { border-left-color: #ece4ff; }
+.ev-card h3 svg { color: #6d28d9; }
+.ev-text, .ev-ticks li { color: #3a2b66; }
+.ev-agenda::before { background: #d9c8fa; }
+.ev-aico { background: #f1e9ff; color: #5b21b6; }
+.ev-agenda p { color: #6b6585; }
+.ev-acts > div { background: #faf7ff; border-color: #ece4ff; color: #6d28d9; }
+.ev-cta { background: linear-gradient(135deg, #f1e9ff, #e6d9ff); border-color: #d9c8fa; color: #5b21b6; }
+.ev-cta b { color: #1f0b4a; }
+.ev-cta small { color: #4b3a78; }
+.ev-ghost { color: #5b21b6; border-color: #b79bf0; background: #fff; }
+.ev-row { color: #5b21b6; }
+.ev-empty { color: #5b5075; border-color: #cdbaf3; background: #fff; }
+.ev-back { color: #5b21b6; }
+.ev-owner button { color: #5b21b6; border-color: #b79bf0; background: #fff; }
+.ev-owner .del { color: #dc2626; border-color: #f5b5b5; }
+.ev-people > div { background: #faf7ff; }
+.ev-people button { color: #5b21b6; border-color: #b79bf0; }
+.ev-people button.on { color: #15803d; background: #dff7e6; border-color: #86efac; }
+.ev-reg p { background: #dff7e6; color: #15803d; }
+.ev-primary.done { background: #dff7e6; color: #15803d; border-color: #86efac; }
+.ev-err { background: #fee2e2; color: #b91c1c; }
+.ev-cx { background: #fee2e2; color: #b91c1c; }
+.ev-field > span, .ev-form .d-field > span { color: #5b21b6; }
+.ev-field input, .ev-field select, .ev-field textarea, .ev-agadd input, .ev-agadd textarea { background: #faf7ff; border-color: #dccbfa; color: #1f0b4a; color-scheme: light; }
+.ev-field select option { color: #1f0b4a; }
+.ev-addrow button, .ev-agadd button { background: linear-gradient(135deg, #6d28d9, #8b5cf6); }
+.ev-chip { background: #f3ecff; color: #1f0b4a; }
+.ev-chip.col small { color: #5b5075; }
+.ev-chip button { color: #5b21b6; }
+.ev-agadd { border-color: #cdbaf3; }
+.ev-fhead button { background: #f1e9ff; color: #5b21b6; }
+.ev-form .d-imgpick { background: #faf7ff; border-color: #dccbfa; color: #5b21b6; }
+.ev-ticks svg { color: #6d28d9; }
+.ev-org .avatar { border-color: #c4b5fd; }
