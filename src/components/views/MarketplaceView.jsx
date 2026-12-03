@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, ShoppingBag, ArrowLeft, X, Minus, Plus, MessageCircle, Store } from 'lucide-react';
+import { Search, ShoppingBag, ArrowLeft, X, Minus, Plus, MessageCircle, Store, SlidersHorizontal, List, ArrowRight, Truck, CheckCircle2, XCircle, CalendarDays, Star, ShoppingCart, Headphones } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories } from '../../lib/db';
 import { openConversation, chatError } from '../../lib/chat';
@@ -172,9 +172,15 @@ function ProductPage({ id, user, name, onBack, onOpenBusiness, onChat, onToast, 
 }
 
 /* ---------- My orders ---------- */
-function MyOrders({ user, onChat }) {
+const O_GROUP = { new: 'prog', confirmed: 'prog', shipped: 'prog', delivered: 'done', cancelled: 'cancel' };
+const O_LABEL = { new: 'Pending', confirmed: 'Confirmed', shipped: 'In Transit', delivered: 'Delivered', cancelled: 'Cancelled' };
+
+function MyOrders({ user, onChat, go }) {
   const [rows, setRows] = useState([]);
   const [biz, setBiz] = useState({});
+  const [imgs, setImgs] = useState({});
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
@@ -188,6 +194,11 @@ function MyOrders({ user, onChat }) {
     if (ids.length) {
       const b = await supabase.from('businesses').select('id,name,owner_id').in('id', ids);
       setBiz(Object.fromEntries((b.data || []).map((x) => [x.id, x])));
+    }
+    const pids = [...new Set((data || []).map((r) => r.product_id).filter(Boolean))];
+    if (pids.length) {
+      const pr = await supabase.from('products').select('id,images').in('id', pids);
+      setImgs(Object.fromEntries((pr.data || []).map((x) => [x.id, x.images && x.images[0]])));
     }
   }, [user.id]);
 
@@ -217,29 +228,61 @@ function MyOrders({ user, onChat }) {
     }
   };
 
+  const shown = rows.filter((o) => filter === 'all' || O_GROUP[o.status] === filter);
+  const FILTERS = [['all', `All Orders (${rows.length})`, ShoppingBag], ['prog', 'In Progress', Truck], ['done', 'Delivered', CheckCircle2], ['cancel', 'Cancelled', XCircle]];
+
   return (
-    <div className="d-list">
+    <>
+      <div className="mk-ochips">
+        {FILTERS.map(([k, l, Ic]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}><Ic size={16} /> {l}</button>)}
+      </div>
       {err && <p className="msg error">{err}</p>}
       {loading && <p className="d-sub">Loading…</p>}
-      {!loading && !err && rows.length === 0 && <div className="d-empty"><ShoppingBag size={22} /><p>You have not ordered anything yet.</p></div>}
-      {rows.map((o) => (
-        <div className="d-card col" key={o.id}>
-          <div className="d-card-main">
-            <b>{o.product_title} × {o.quantity} <span className={`d-status o-${o.status}`}>{STATUS_TEXT[o.status]}</span></b>
-            <small>{money(o.total)} · {biz[o.business_id]?.name || 'Seller'} · {new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small>
-          </div>
-          <div className="d-card-actions wrap">
-            <button className="btn btn-outline d-small" onClick={() => chat(o)}>Chat with seller</button>
-            {o.status === 'new' && <button className="btn btn-outline d-small" onClick={() => cancel(o)}>Cancel order</button>}
-          </div>
-        </div>
-      ))}
-    </div>
+      {!loading && !err && shown.length === 0 && <div className="d-empty"><ShoppingBag size={22} /><p>{rows.length ? 'No orders here.' : 'You have not ordered anything yet.'}</p></div>}
+      <div className="mk-orders">
+        {shown.map((o) => {
+          const isOpen = open === o.id;
+          return (
+            <article className="mk-order" key={o.id}>
+              <div className="mk-order-top">
+                <span className="mk-oimg">{imgs[o.product_id] ? <img src={imgs[o.product_id]} alt="" /> : <ShoppingBag size={28} />}</span>
+                <div className="mk-omain">
+                  <b>{o.product_title}</b>
+                  <strong>{money(o.total)}</strong>
+                  <em>Qty: {o.quantity}</em>
+                </div>
+                <span className={`mk-ost ${O_GROUP[o.status]}`}>{o.status === 'delivered' ? <CheckCircle2 size={15} /> : o.status === 'cancelled' ? <XCircle size={15} /> : <Truck size={15} />} {O_LABEL[o.status]}</span>
+              </div>
+              <div className="mk-ofoot">
+                <span><CalendarDays size={16} /> Order ID: #{String(o.id).slice(0, 6).toUpperCase()}</span>
+                <span className="sep"><CalendarDays size={16} /> <i>Ordered on<br />{new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</i></span>
+                <button onClick={() => setOpen(isOpen ? null : o.id)}>{o.status === 'shipped' ? 'Track Order' : isOpen ? 'Hide' : 'View Details'} <ArrowRight size={16} /></button>
+              </div>
+              {isOpen && (
+                <div className="mk-odet">
+                  <p>Seller: <b>{biz[o.business_id]?.name || 'Seller'}</b> · {STATUS_TEXT[o.status]}</p>
+                  {o.delivery_address && <p>Deliver to: {o.delivery_name} · {o.delivery_phone}<br />{o.delivery_address}</p>}
+                  <div>
+                    <button onClick={() => chat(o)}><MessageCircle size={15} /> Chat with seller</button>
+                    {o.status === 'new' && <button onClick={() => cancel(o)}><X size={15} /> Cancel order</button>}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <section className="mk-help">
+        <Headphones size={40} />
+        <div><b>Need Help?</b><small>Our support team is here for you.</small></div>
+        <button onClick={() => go && go('messages')}><MessageCircle size={16} /> Contact Us</button>
+      </section>
+    </>
   );
 }
 
 /* ---------- Main screen ---------- */
-export default function MarketplaceView({ user, name, intent, onOpenBusiness, onChat, onToast }) {
+export default function MarketplaceView({ user, name, intent, onOpenBusiness, onChat, onToast, go }) {
   const cats = useCategories();
   const [tab, setTab] = useState(intent && intent.tab === 'orders' ? 'orders' : 'shop');
   const [q, setQ] = useState('');
@@ -248,6 +291,7 @@ export default function MarketplaceView({ user, name, intent, onOpenBusiness, on
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [allCats, setAllCats] = useState(false);
 
   useEffect(() => {
     if (tab !== 'shop') return undefined;
@@ -279,43 +323,77 @@ export default function MarketplaceView({ user, name, intent, onOpenBusiness, on
       />
     );
 
-  return (
-    <div>
-      <h2 className="d-title">Marketplace</h2>
-      <p className="d-sub">Buy products from businesses on Connections.</p>
+  const EMO = [[/agri|farm/i, '🚜'], [/auto|car|vehicle/i, '🚗'], [/beauty|salon|cosmetic/i, '💄'], [/business|office/i, '💼'], [/creat|art|design/i, '🎨'], [/edu|school|course|learn/i, '🎓'], [/event|wedding/i, '📅'], [/financ|bank|account/i, '📈'], [/health|well|medic|fitness/i, '💜'], [/home|repair|clean/i, '🏠'], [/logist|transport|deliver/i, '🚚'], [/manufact|industr|factory/i, '🏭'], [/profession|consult|legal/i, '💻'], [/retail|shop|store|fashion/i, '🛍️'], [/tech|software|it\b|electronic/i, '🔌'], [/travel|tour|hotel/i, '✈️'], [/food|restaurant|cafe|bake/i, '🍽️']];
+  const emoji = (n) => (EMO.find(([re]) => re.test(n)) || [0, '🏷️'])[1];
+  const shownCats = allCats ? cats : cats.slice(0, 10);
 
-      <div className="d-tabsbar" role="tablist">
-        {[['shop', 'Shop'], ['orders', 'My orders']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
-        ))}
+  return (
+    <div className="mk">
+      <section className="mk-hero">
+        <div>
+          {tab === 'orders'
+            ? <h1 className="orders"><span className="mk-oico"><ShoppingBag size={28} /></span> My Orders</h1>
+            : <h1>Marketplace</h1>}
+          <p>{tab === 'orders' ? 'Track and manage your orders' : 'Buy & Sell Products from Businesses on Connections'}</p>
+          <i aria-hidden="true" />
+        </div>
+        <svg viewBox="0 0 150 140" className="mk-art" aria-hidden="true">
+          <ellipse cx="78" cy="128" rx="56" ry="7" fill="rgba(124,58,237,0.2)" />
+          <path d="M50 46c0-30 54-30 54 0" fill="none" stroke="#5b21b6" strokeWidth="8" strokeLinecap="round" />
+          <path d="M30 44h96l6 76a9 9 0 0 1-9 10H33a9 9 0 0 1-9-10z" fill="#7c3aed" />
+          <path d="M60 72h40l-6 22H66z" fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
+          <circle cx="70" cy="104" r="4" fill="#fff" /><circle cx="90" cy="104" r="4" fill="#fff" />
+          <rect x="108" y="76" width="30" height="30" rx="8" fill="#ff6b57" transform="rotate(18 123 91)" />
+          <text x="123" y="98" textAnchor="middle" fontSize="20" fontWeight="900" fill="#fff" transform="rotate(18 123 91)">%</text>
+          <path d="M20 22l-8-8M32 14l-2-12M14 36l-12-4" stroke="#8b5cf6" strokeWidth="5" strokeLinecap="round" />
+        </svg>
+      </section>
+
+      <div className="mk-seg" role="tablist">
+        <button role="tab" aria-selected={tab === 'shop'} className={tab === 'shop' ? 'on' : ''} onClick={() => setTab('shop')}><ShoppingBag size={19} /> Shop</button>
+        <button role="tab" aria-selected={tab === 'orders'} className={tab === 'orders' ? 'on' : ''} onClick={() => setTab('orders')}><List size={19} /> My Orders</button>
       </div>
 
       {tab === 'orders' ? (
-        <MyOrders user={user} onChat={onChat} />
+        <MyOrders user={user} onChat={onChat} go={go} />
       ) : (
         <>
-          <label className="d-search">
-            <Search size={18} />
-            <input placeholder="Search products…" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          <div className="d-chips">
-            {cats.map((c) => (
-              <button key={c.id} className={`d-chip ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(cat === c.id ? '' : c.id)}>{c.name}</button>
-            ))}
+          <div className="jb-searchrow">
+            <label className="jb-search">
+              <Search size={20} />
+              <input placeholder="Search products…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            <button className={`jb-filter ${cat ? 'on' : ''}`} onClick={() => setCat('')} aria-label="Clear filters"><SlidersHorizontal size={20} /></button>
           </div>
+
+          {cats.length > 0 && (
+            <>
+              <div className="mk-sec"><h3>Browse Categories</h3><button onClick={() => setAllCats(!allCats)}>{allCats ? 'Show less' : 'View All'} <ArrowRight size={15} /></button></div>
+              <div className="mk-cats">
+                {shownCats.map((c) => (
+                  <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(cat === c.id ? '' : c.id)}>
+                    <span>{emoji(c.name)}</span>{c.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="mk-sec"><h3><span className="mk-star"><Star size={15} fill="#fff" /></span> Featured Products</h3></div>
           {err && <p className="msg error d-gap">{err}</p>}
           {loading && <p className="d-sub d-gap">Loading…</p>}
           {!loading && !err && rows.length === 0 && (
             <div className="d-empty"><ShoppingBag size={22} /><p>No products found. Sellers can add products from My Business → Products.</p></div>
           )}
-          <div className="d-pgrid">
+          <div className="mk-grid">
             {rows.map((p) => (
-              <button key={p.id} className="d-shopcard" onClick={() => setOpenId(p.id)}>
-                <span className="d-shopcard-img">{p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : <ShoppingBag size={28} />}</span>
+              <div key={p.id} className="mk-prod">
+                <button className="mk-prod-img" onClick={() => setOpenId(p.id)}>{p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : <ShoppingBag size={28} />}</button>
                 <b>{p.title}</b>
-                <span className="d-shopcard-price">{money(p.price)}</span>
+                <strong>{money(p.price)}</strong>
                 {stockText(p) && <small className={p.stock === 0 ? 'out' : ''}>{stockText(p)}</small>}
-              </button>
+                <button className="mk-cart" onClick={() => setOpenId(p.id)}><ShoppingCart size={14} /> Order Now</button>
+              </div>
             ))}
           </div>
         </>
