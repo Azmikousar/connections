@@ -239,7 +239,7 @@ export default function Dashboard({ session }) {
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
   else if (view === 'feed') screen = <FeedView user={user} name={name} avatarUrl={profile?.avatar_url} go={go} />;
   else if (view === 'network') screen = <NetworkView key={intent && intent.tab ? intent.tab : 'n'} intent={intent} user={user} go={go} online={online} onChanged={refreshRequests} />;
-  else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'marketplace') screen = <MarketplaceView user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} go={go} />;
   else if (view === 'jobs') screen = <JobsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
   else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'learning') screen = <LearningView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
