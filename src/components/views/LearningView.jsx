@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GraduationCap, Search, ArrowLeft, Plus, Lock, PlayCircle, CheckCircle2, Circle, Award, Printer } from 'lucide-react';
+import { GraduationCap, Search, ArrowLeft, ArrowRight, Plus, Lock, PlayCircle, CheckCircle2, Circle, Award, Printer, Compass, Users, SlidersHorizontal, Star, Tag, Layers, BadgeCheck, Play } from 'lucide-react';
+import Avatar from '../Avatar.jsx';
 import { supabase } from '../../lib/supabase';
 import { safeUrl, money } from '../../lib/util';
 import CourseEditor, { learnError } from './CourseEditor.jsx';
@@ -18,20 +19,56 @@ function youTubeId(u) {
   return null;
 }
 
-function CourseCard({ c, onOpen, progress }) {
+// instructor names, photos and verified ticks for a list of courses
+function useInstructors(rows) {
+  const [map, setMap] = useState({});
+  const key = (rows || []).map((c) => c.instructor_id).join(',');
+  useEffect(() => {
+    const ids = [...new Set((rows || []).map((c) => c.instructor_id).filter(Boolean))];
+    if (!ids.length) return;
+    (async () => {
+      const [p, b] = await Promise.all([
+        supabase.from('profiles').select('id,full_name,avatar_url').in('id', ids),
+        supabase.from('businesses').select('owner_id').in('owner_id', ids).eq('verified', true),
+      ]);
+      const ver = new Set((b.data || []).map((x) => x.owner_id));
+      setMap(Object.fromEntries((p.data || []).map((x) => [x.id, { ...x, verified: ver.has(x.id) }])));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return map;
+}
+
+function CourseCard({ c, onOpen, progress, who, cta }) {
+  const n = lessonCount(c);
   return (
-    <div className="d-card click" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
-      <span className="d-card-ico">{c.cover_url ? <img src={c.cover_url} alt="" /> : <GraduationCap size={22} />}</span>
-      <div className="d-card-main">
-        <b>{c.title} {!c.published && <span className="d-status a-rejected">Draft</span>}</b>
-        <small>{LEVELS[c.level]} · {lessonCount(c)} lesson{lessonCount(c) === 1 ? '' : 's'} · {priceLabel(c)}</small>
-        {progress != null ? (
-          <div className="d-progress dark"><span style={{ width: `${progress}%` }} /></div>
-        ) : (
-          <small>{c.enrolled_count} learner{c.enrolled_count === 1 ? '' : 's'}</small>
-        )}
+    <article className="lr-card">
+      <div className="lr-card-top" onClick={onOpen} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
+        <span className="lr-cover">
+          {c.cover_url ? <img src={c.cover_url} alt="" loading="lazy" /> : <GraduationCap size={34} />}
+          <em className={c.level}><i /> {LEVELS[c.level]}</em>
+          {c.enrolled_count >= 10 && <b className="pop">Popular</b>}
+        </span>
+        <div className="lr-main">
+          <h3>{c.title} {!c.published && <span className="lr-draft">Draft</span>}</h3>
+          {c.description && <p>{c.description}</p>}
+          <div className="lr-meta">
+            <span><PlayCircle size={14} /> {n} lesson{n === 1 ? '' : 's'}</span>
+            <span><Users size={14} /> {c.enrolled_count} learner{c.enrolled_count === 1 ? '' : 's'}</span>
+            <span className="price"><Tag size={14} /> {priceLabel(c)}</span>
+          </div>
+        </div>
       </div>
-    </div>
+      {progress != null && <div className="d-progress dark lr-prog"><span style={{ width: `${progress}%` }} /></div>}
+      <div className="lr-foot">
+        <span className="lr-by">
+          <Avatar url={who?.avatar_url || null} name={who?.full_name || 'Instructor'} />
+          <span>By {who?.full_name || 'Instructor'}</span>
+          {who?.verified && <BadgeCheck size={16} className="ver" />}
+        </span>
+        <button className="lr-start" onClick={onOpen}><Play size={14} fill="currentColor" /> {cta || (progress != null ? (progress > 0 ? 'Continue' : 'Start Learning') : 'Start Learning')}</button>
+      </div>
+    </article>
   );
 }
 
@@ -257,6 +294,7 @@ function CoursePage({ id, user, name, onBack, onToast }) {
 function MyLearning({ user, onOpen }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
+  const who = useInstructors(rows);
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.from('enrollments').select('status, course:courses(*, lessons(count))').eq('user_id', user.id).order('created_at', { ascending: false });
@@ -269,14 +307,14 @@ function MyLearning({ user, onOpen }) {
     })();
   }, [user.id]);
   return (
-    <div className="d-list">
+    <div className="lr-list">
       {err && <p className="msg error">{err}</p>}
       {!rows && !err && <p className="d-sub">Loading…</p>}
       {rows && rows.length === 0 && <div className="d-empty"><GraduationCap size={22} /><p>You have not enrolled in any course yet.</p></div>}
       {(rows || []).map((c) => (
         <div key={c.id}>
-          <CourseCard c={c} progress={c._status === 'active' ? c._pct : null} onOpen={() => onOpen(c.id)} />
-          {c._status === 'pending' && <small className="d-note">Awaiting instructor approval</small>}
+          <CourseCard c={c} who={who[c.instructor_id]} progress={c._status === 'active' ? c._pct : null} cta={c._status === 'pending' ? 'View' : undefined} onOpen={() => onOpen(c.id)} />
+          {c._status === 'pending' && <small className="lr-pend">Awaiting instructor approval</small>}
         </div>
       ))}
     </div>
@@ -287,6 +325,7 @@ function Teaching({ user, onToast, startNew }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [editing, setEditing] = useState(startNew ? 'new' : null);
+  const who = useInstructors(rows);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('courses').select('*, lessons(count)').eq('instructor_id', user.id).order('created_at', { ascending: false });
@@ -298,21 +337,41 @@ function Teaching({ user, onToast, startNew }) {
   if (editing) return <CourseEditor course={editing === 'new' ? null : editing} userId={user.id} onToast={onToast} onBack={() => { setEditing(null); load(); }} />;
 
   return (
-    <div>
+    <div className="lr-list">
       {err && <p className="msg error">{err}</p>}
-      <button className="btn btn-primary d-cta left" onClick={() => setEditing('new')}><Plus size={18} /> Create course</button>
-      <div className="d-list">
-        {!rows && !err && <p className="d-sub">Loading…</p>}
-        {rows && rows.length === 0 && <div className="d-empty"><GraduationCap size={22} /><p>Share what you know. Create your first course.</p></div>}
-        {(rows || []).map((c) => <CourseCard key={c.id} c={c} onOpen={() => setEditing(c)} />)}
-      </div>
+      <button className="lr-create-btn" onClick={() => setEditing('new')}><Plus size={18} /> Create course</button>
+      {!rows && !err && <p className="d-sub">Loading…</p>}
+      {rows && rows.length === 0 && <div className="d-empty"><GraduationCap size={22} /><p>Share what you know. Create your first course.</p></div>}
+      {(rows || []).map((c) => <CourseCard key={c.id} c={c} who={who[c.instructor_id]} cta="Edit course" onOpen={() => setEditing(c)} />)}
     </div>
   );
 }
 
 /* ---------- Main ---------- */
+function HeroArt() {
+  return (
+    <svg viewBox="0 0 170 150" className="lr-art" aria-hidden="true">
+      <circle cx="95" cy="72" r="62" fill="rgba(196,170,255,0.35)" />
+      <path d="M20 110l70-14 66 12-70 18z" fill="#7c3aed" />
+      <path d="M20 110v10l70 18v-10zM90 128v10l66-20v-10z" fill="#5b21b6" />
+      <path d="M26 112l66 13 58-16" fill="none" stroke="#ede4ff" strokeWidth="3" />
+      <ellipse cx="92" cy="70" rx="26" ry="14" fill="#4c1d95" />
+      <path d="M66 70v16c0 10 52 10 52 0V70z" fill="#5b21b6" />
+      <path d="M92 28l-56 22 56 22 56-22z" fill="#3b1480" />
+      <path d="M92 28l56 22-56 22" fill="#4c1d95" />
+      <path d="M134 54v26" stroke="#fbbf24" strokeWidth="3" /><circle cx="134" cy="84" r="4" fill="#fbbf24" />
+      <circle cx="132" cy="108" r="17" fill="#fff" /><path d="M127 99l16 9-16 9z" fill="#6d28d9" />
+      <path d="M32 24l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#8b5cf6" />
+      <path d="M150 38l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#a78bfa" />
+    </svg>
+  );
+}
+
+const CHIPS = [['', 'All', Star], ['free', 'Free', Tag], ['beginner', 'Beginner', Layers], ['intermediate', 'Intermediate', Layers], ['advanced', 'Advanced', Layers]];
+
 export default function LearningView({ user, name, intent, onToast }) {
   const [tab, setTab] = useState(intent && intent.create ? 'teach' : 'browse');
+  const [startNew, setStartNew] = useState(!!(intent && intent.create));
   const [q, setQ] = useState('');
   const [level, setLevel] = useState('');
   const [free, setFree] = useState(false);
@@ -320,6 +379,7 @@ export default function LearningView({ user, name, intent, onToast }) {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [openId, setOpenId] = useState(null);
+  const who = useInstructors(rows);
 
   useEffect(() => {
     if (tab !== 'browse' || openId) return undefined;
@@ -338,38 +398,61 @@ export default function LearningView({ user, name, intent, onToast }) {
     return () => clearTimeout(t);
   }, [q, level, free, tab, openId]);
 
-  if (openId) return <CoursePage id={openId} user={user} name={name} onBack={() => setOpenId(null)} onToast={onToast} />;
+  if (openId) return <div className="lr-page"><CoursePage id={openId} user={user} name={name} onBack={() => setOpenId(null)} onToast={onToast} /></div>;
+
+  const pick = (k) => {
+    if (k === '') { setLevel(''); setFree(false); }
+    else if (k === 'free') setFree(!free);
+    else setLevel(level === k ? '' : k);
+  };
+  const on = (k) => (k === '' ? !level && !free : k === 'free' ? free : level === k);
 
   return (
-    <div>
-      <h2 className="d-title">Learning</h2>
-      <p className="d-sub">Learn new skills, or teach what you know.</p>
+    <div className="lr">
+      <section className="lr-hero">
+        <div>
+          <h1>Learning</h1>
+          <i aria-hidden="true" />
+          <p>Learn new skills, or teach what you know. Grow together with Connections. 🚀</p>
+        </div>
+        <HeroArt />
+      </section>
 
-      <div className="d-tabsbar" role="tablist">
-        {[['browse', 'Browse'], ['mine', 'My learning'], ['teach', 'Teaching']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+      <div className="lr-tabs" role="tablist">
+        {[['browse', 'Browse', Compass], ['mine', 'My Learning', GraduationCap], ['teach', 'Teaching', Users]].map(([id, label, Ic]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); if (id !== 'teach') setStartNew(false); }}><Ic size={17} /> {label}</button>
         ))}
       </div>
 
       {tab === 'mine' && <MyLearning user={user} onOpen={setOpenId} />}
-      {tab === 'teach' && <Teaching user={user} onToast={onToast} startNew={!!(intent && intent.create)} />}
+      {tab === 'teach' && <Teaching key={startNew ? 'n' : 't'} user={user} onToast={onToast} startNew={startNew} />}
       {tab === 'browse' && (
         <>
-          <label className="d-search">
-            <Search size={18} />
+          <label className="lr-search">
+            <Search size={19} />
             <input placeholder="Search courses…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <SlidersHorizontal size={19} />
           </label>
-          <div className="d-chips">
-            <button className={`d-chip ${free ? 'on' : ''}`} onClick={() => setFree(!free)}>Free</button>
-            {Object.entries(LEVELS).map(([k, v]) => (
-              <button key={k} className={`d-chip ${level === k ? 'on' : ''}`} onClick={() => setLevel(level === k ? '' : k)}>{v}</button>
-            ))}
+
+          <button className="lr-banner" onClick={() => { setStartNew(true); setTab('teach'); }}>
+            <svg viewBox="0 0 120 90" aria-hidden="true">
+              <rect x="22" y="14" width="76" height="50" rx="5" fill="#ede4ff" /><rect x="28" y="20" width="64" height="38" rx="3" fill="#4c1d95" />
+              <path d="M54 30l18 10-18 10z" fill="#c4b5fd" /><path d="M8 68h104l-8 10H16z" fill="#d9c8fa" />
+              <circle cx="96" cy="14" r="9" fill="#fbbf24" /><path d="M92 26h8" stroke="#fff" strokeWidth="3" />
+            </svg>
+            <div><b>Create Your Course</b><small>Share your knowledge with the community and inspire others.</small></div>
+            <span><ArrowRight size={20} /></span>
+          </button>
+
+          <div className="lr-chips">
+            {CHIPS.map(([k, label, Ic]) => <button key={k || 'all'} className={on(k) ? 'on' : ''} onClick={() => pick(k)}><Ic size={15} /> {label}</button>)}
           </div>
+
           {err && <p className="msg error d-gap">{err}</p>}
           {loading && <p className="d-sub d-gap">Loading…</p>}
-          {!loading && !err && rows.length === 0 && <div className="d-empty"><GraduationCap size={22} /><p>No courses yet. Create the first one from the Teaching tab.</p></div>}
-          <div className="d-list">
-            {rows.map((c) => <CourseCard key={c.id} c={c} onOpen={() => setOpenId(c.id)} />)}
+          {!loading && !err && rows.length === 0 && <div className="d-empty"><GraduationCap size={22} /><p>No courses found. Create the first one from the Teaching tab.</p></div>}
+          <div className="lr-list">
+            {rows.map((c) => <CourseCard key={c.id} c={c} who={who[c.instructor_id]} onOpen={() => setOpenId(c.id)} />)}
           </div>
         </>
       )}
