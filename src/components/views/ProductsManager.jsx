@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Pencil, ArrowLeft, X, ShoppingBag, ImagePlus } from 'lucide-react';
+import { Plus, Trash2, Pencil, X, ShoppingBag, ImagePlus, Eye, EyeOff, Share2, BarChart3, MoreHorizontal } from 'lucide-react';
+import MbHero, { shareBusiness } from './MbHero.jsx';
 import { supabase } from '../../lib/supabase';
 import { uploadImage } from '../../lib/upload';
 
@@ -119,11 +120,12 @@ function ProductForm({ business, cats, userId, initial, onDone, onCancel }) {
   );
 }
 
-export default function ProductsManager({ business, cats, userId, onBack }) {
+export default function ProductsManager({ business, cats, userId, onBack, onOrders }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [form, setForm] = useState(null); // null | 'new' | product
+  const [menu, setMenu] = useState(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -143,6 +145,7 @@ export default function ProductsManager({ business, cats, userId, onBack }) {
     load();
   };
   const remove = async (p) => {
+    setMenu(null);
     if (!window.confirm(`Delete "${p.title}"?`)) return;
     const { error } = await supabase.from('products').delete().eq('id', p.id);
     if (error) setErr(shopError(error));
@@ -162,33 +165,40 @@ export default function ProductsManager({ business, cats, userId, onBack }) {
     );
 
   return (
-    <div>
-      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> My businesses</button>
-      <h2 className="d-title">Products</h2>
-      <p className="d-sub">What {business.name} sells in the marketplace.</p>
+    <div className="mb-sub">
+      <MbHero art="prod" title="Enquiry Products" text="Showcase and sell your digital or physical products." onBack={onBack} />
       {err && <p className="msg error">{err}</p>}
-      <button className="btn btn-primary d-cta left" onClick={() => setForm('new')}><Plus size={18} /> Add product</button>
+      <button className="mb-create" onClick={() => setForm('new')}><Plus size={20} /> Add Product</button>
 
-      <div className="d-list">
+      <div className="mb-items">
         {loading && <p className="d-sub">Loading…</p>}
         {!loading && !err && rows.length === 0 && (
           <div className="d-empty"><ShoppingBag size={22} /><p>No products yet. Add your first one.</p></div>
         )}
         {rows.map((p) => (
-          <div className={`d-card ${p.active ? '' : 'off'}`} key={p.id}>
-            <span className="d-card-ico">{p.images && p.images[0] ? <img src={p.images[0]} alt="" /> : <ShoppingBag size={22} />}</span>
-            <div className="d-card-main">
-              <b>{p.title}</b>
-              <small>
-                {money(p.price)} · {p.kind === 'digital' ? 'Digital' : p.stock == null ? 'Unlimited stock' : p.stock === 0 ? 'Out of stock' : `${p.stock} in stock`}
-              </small>
+          <article className={`mb-item prod ${p.active ? '' : 'off'}`} key={p.id}>
+            <div className="mb-item-top">
+              <span className="mb-pimg">{p.images && p.images[0] ? <img src={p.images[0]} alt="" /> : <ShoppingBag size={28} />}</span>
+              <div className="mb-item-main">
+                <b>{p.title}</b>
+                {p.description && <p>{p.description}</p>}
+                <strong className="mb-price">{money(p.price)}</strong>
+                <small>{p.kind === 'digital' ? 'Digital' : p.stock == null ? 'Unlimited stock' : p.stock === 0 ? 'Out of stock' : `${p.stock} in stock`}</small>
+              </div>
+              <div className="mb-item-side">
+                <button className="mb-vis" onClick={() => toggle(p)}>{p.active ? <Eye size={13} /> : <EyeOff size={13} />} {p.active ? 'Visible' : 'Hidden'}</button>
+                <div className="mb-more">
+                  <button onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label="More"><MoreHorizontal size={18} /></button>
+                  {menu === p.id && <div className="mb-menu"><button className="del" onClick={() => remove(p)}><Trash2 size={14} /> Delete</button></div>}
+                </div>
+              </div>
             </div>
-            <div className="d-card-actions">
-              <button className="d-chip" onClick={() => toggle(p)}>{p.active ? 'Visible' : 'Hidden'}</button>
-              <button className="d-icon" onClick={() => setForm(p)} aria-label="Edit product"><Pencil size={16} /></button>
-              <button className="d-icon" onClick={() => remove(p)} aria-label="Delete product"><Trash2 size={16} /></button>
+            <div className="mb-item-acts">
+              <button onClick={() => setForm(p)}><Pencil size={14} /> Edit</button>
+              <button onClick={() => shareBusiness(business, (m) => setErr(m))}><Share2 size={14} /> Share</button>
+              <button onClick={() => onOrders && onOrders()}><BarChart3 size={14} /> View Sales</button>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>
