@@ -396,7 +396,7 @@ export default function MyBusinessView({ user, intent, onOpen, onChat, go }) {
   };
 
   if (prodBiz) return <ProductsManager business={prodBiz} cats={cats} userId={user.id} onBack={() => setProdBiz(null)} onOrders={() => { setOrdBiz(prodBiz); setProdBiz(null); }} />;
-  if (ordBiz) return <OrdersManager business={ordBiz} onBack={() => setOrdBiz(null)} onChat={onChat} />;
+  if (ordBiz) return <OrdersManager business={ordBiz} onBack={() => setOrdBiz(null)} onChat={onChat} go={go} />;
   if (inbox) return <EnquiriesManager business={inbox} onBack={() => setInbox(null)} onChat={onChat} go={go} />;
   if (managing) return <ServicesManager business={managing} cats={cats} onBack={() => setManaging(null)} />;
 
