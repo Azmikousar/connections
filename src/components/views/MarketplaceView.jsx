@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, ShoppingBag, ArrowLeft, X, Minus, Plus, MessageCircle, Store, SlidersHorizontal, List, ArrowRight, Truck, CheckCircle2, XCircle, CalendarDays, Star, ShoppingCart, Headphones } from 'lucide-react';
+import { Search, ShoppingBag, ArrowLeft, X, Minus, Plus, MessageCircle, Store, SlidersHorizontal, List, ArrowRight, Truck, CheckCircle2, XCircle, CalendarDays, Star, ShoppingCart, Headphones, ChevronRight, BadgeCheck, Package, Banknote, Maximize2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories } from '../../lib/db';
 import { openConversation, chatError } from '../../lib/chat';
@@ -90,7 +90,7 @@ function ProductPage({ id, user, name, onBack, onOpenBusiness, onChat, onToast, 
       if (error) return setErr(shopError(error));
       if (!data) return setErr('This product is no longer available.');
       setP(data);
-      const b = await supabase.from('businesses').select('id,name,logo_url,owner_id,city,status').eq('id', data.business_id).maybeSingle();
+      const b = await supabase.from('businesses').select('id,name,logo_url,owner_id,city,status,verified').eq('id', data.business_id).maybeSingle();
       setBiz(b.data);
     })();
   }, [id]);
@@ -112,27 +112,28 @@ function ProductPage({ id, user, name, onBack, onOpenBusiness, onChat, onToast, 
   };
 
   return (
-    <div className="d-prod">
-      <button className="d-link d-backlink" onClick={onBack}><ArrowLeft size={16} /> Marketplace</button>
-      <div className="d-prod-gal">
-        {p.images.length ? <img className="d-prod-main" src={p.images[img] || p.images[0]} alt={p.title} /> : <div className="d-prod-main empty"><ShoppingBag size={40} /></div>}
-        {p.images.length > 1 && (
-          <div className="d-prod-thumbs">
-            {p.images.map((u, i) => (
-              <button key={u} className={i === img ? 'on' : ''} onClick={() => setImg(i)} aria-label={`Photo ${i + 1}`}><img src={u} alt="" /></button>
-            ))}
-          </div>
-        )}
+    <div className="pp">
+      <button className="jb-back" onClick={onBack}><ArrowLeft size={16} /> Marketplace</button>
+      <div className="pp-gal">
+        {p.images.length ? <img src={p.images[img] || p.images[0]} alt={p.title} /> : <div className="empty"><ShoppingBag size={40} /></div>}
+        {p.images.length > 0 && <span className="pp-count">{img + 1} / {p.images.length}</span>}
       </div>
-      <h2 className="d-title">{p.title}</h2>
-      <p className="d-price">{money(p.price)} <span className="d-kind">{p.kind === 'digital' ? 'Digital' : 'Physical'}</span></p>
-      {stockText(p) && <p className={`d-stock ${out ? 'out' : ''}`}>{stockText(p)}</p>}
-      {p.description && <p className="d-prod-desc">{p.description}</p>}
+      {p.images.length > 1 && (
+        <div className="pp-thumbs">
+          {p.images.map((u, i) => (
+            <button key={u} className={i === img ? 'on' : ''} onClick={() => setImg(i)} aria-label={`Photo ${i + 1}`}><img src={u} alt="" /></button>
+          ))}
+        </div>
+      )}
+      <div className="pp-title"><span><Package size={20} /></span><h1>{p.title}</h1></div>
+      <div className="pp-price"><b>{money(p.price)}</b><em><Package size={14} /> {p.kind === 'digital' ? 'Digital' : 'Physical'}</em>{stockText(p) && <small className={out ? 'out' : ''}>{stockText(p)}</small>}</div>
+      {p.description && <p className="pp-desc">{p.description}</p>}
 
       {biz && (
-        <button className="d-seller" onClick={() => onOpenBusiness(biz.id)}>
-          <span className="d-card-ico">{biz.logo_url ? <img src={biz.logo_url} alt="" /> : <Store size={20} />}</span>
-          <span><small>Sold by</small><b>{biz.name}</b></span>
+        <button className="pp-seller" onClick={() => onOpenBusiness(biz.id)}>
+          <span className="pp-slogo">{biz.logo_url ? <img src={biz.logo_url} alt="" /> : <Store size={20} />}{biz.verified && <i><BadgeCheck size={13} /></i>}</span>
+          <span className="pp-stxt"><small>Sold by</small><b>{biz.name}</b></span>
+          <ChevronRight size={18} />
         </button>
       )}
 
@@ -141,21 +142,29 @@ function ProductPage({ id, user, name, onBack, onOpenBusiness, onChat, onToast, 
       ) : closed ? (
         <p className="msg info">This business is not taking orders right now.</p>
       ) : (
-        <div className="d-buy">
+        <>
           {!out && (
-            <div className="d-qty" aria-label="Quantity">
-              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Less"><Minus size={16} /></button>
-              <b>{qty}</b>
-              <button type="button" onClick={() => setQty(Math.min(max, qty + 1))} aria-label="More"><Plus size={16} /></button>
-            </div>
+            <>
+              <div className="pp-qlabel"><Package size={16} /> Quantity</div>
+              <div className="pp-qty" aria-label="Quantity">
+                <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Less"><Minus size={16} /></button>
+                <b>{qty}</b>
+                <button type="button" onClick={() => setQty(Math.min(max, qty + 1))} aria-label="More"><Plus size={16} /></button>
+              </div>
+            </>
           )}
-          <button className="btn btn-primary" disabled={out} onClick={() => setOrdering(true)}>
-            {out ? 'Out of stock' : `Order · ${money(Number(p.price) * qty)}`}
+          <button className="pp-order" disabled={out} onClick={() => setOrdering(true)}>
+            <ShoppingCart size={18} /> {out ? 'Out of stock' : `Order · ${money(Number(p.price) * qty)}`} {!out && <ChevronRight size={18} />}
           </button>
-          <button className="btn btn-outline" onClick={contact}><MessageCircle size={17} /> Contact seller</button>
-        </div>
+          <button className="pp-contact" onClick={contact}><MessageCircle size={17} /> Contact seller</button>
+        </>
       )}
-      <p className="d-note">Pay the seller directly: cash on delivery or at pickup. Online payment is coming soon.</p>
+
+      <div className="pp-trust">
+        <div><Banknote size={22} /><span><b>Pay Seller Directly</b><small>Cash or at pickup</small></span></div>
+        <div><Package size={22} /><span><b>Seller Delivery</b><small>Arranged in chat</small></span></div>
+        <div><MessageCircle size={22} /><span><b>Chat Support</b><small>Ask the seller</small></span></div>
+      </div>
 
       {ordering && (
         <OrderModal
