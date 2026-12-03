@@ -231,6 +231,7 @@ function EventPage({ id, user, name, businesses, onBack, onToast, onEdit }) {
   const [host, setHost] = useState(null);
   const [reg, setReg] = useState(null);
   const [people, setPeople] = useState([]);
+  const [pics, setPics] = useState({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -240,7 +241,7 @@ function EventPage({ id, user, name, businesses, onBack, onToast, onEdit }) {
     if (!data) return setErr('This event no longer exists.');
     setEv(data);
     const [h, r] = await Promise.all([
-      supabase.from('profiles').select('id,full_name').eq('id', data.host_id).maybeSingle(),
+      supabase.from('profiles').select('id,full_name,avatar_url').eq('id', data.host_id).maybeSingle(),
       supabase.from('event_attendees').select('*').eq('event_id', id).eq('user_id', user.id).maybeSingle(),
     ]);
     setHost(h.data);
@@ -248,6 +249,11 @@ function EventPage({ id, user, name, businesses, onBack, onToast, onEdit }) {
     if (data.host_id === user.id) {
       const a = await supabase.from('event_attendees').select('*').eq('event_id', id).order('created_at');
       setPeople(a.data || []);
+      const ids = [...new Set((a.data || []).map((x) => x.user_id).filter(Boolean))];
+      if (ids.length) {
+        const pr = await supabase.from('profiles').select('id,avatar_url').in('id', ids);
+        setPics(Object.fromEntries((pr.data || []).map((x) => [x.id, x.avatar_url])));
+      }
     }
   }, [id, user.id]);
 
@@ -349,7 +355,7 @@ function EventPage({ id, user, name, businesses, onBack, onToast, onEdit }) {
       )}
 
       <section className="ev-card ev-org">
-        <Avatar url={null} name={ev.organizer_name || host?.full_name || 'Host'} />
+        <Avatar url={host?.avatar_url || null} name={ev.organizer_name || host?.full_name || 'Host'} />
         <div><small>Organized by</small><b>{ev.organizer_name || host?.full_name || 'a member'}</b></div>
         {ev.organizer_link && safeUrl(ev.organizer_link) && <a className="ev-ghost" href={safeUrl(ev.organizer_link)} target="_blank" rel="noopener noreferrer">Contact</a>}
       </section>
@@ -361,19 +367,20 @@ function EventPage({ id, user, name, businesses, onBack, onToast, onEdit }) {
             <button onClick={toggleCancel}>{ev.status === 'active' ? 'Cancel event' : 'Reactivate event'}</button>
             <button className="del" onClick={remove}>Delete</button>
           </div>
-          <section className="ev-card"><h3><Users size={18} /> Attendees ({people.length})</h3><AttendeeList people={people} onCheck={checkIn} /></section>
+          <section className="ev-card"><h3><Users size={18} /> Attendees ({people.length})</h3><AttendeeList people={people} pics={pics} onCheck={checkIn} /></section>
         </>
       )}
     </div>
   );
 }
 
-function AttendeeList({ people, onCheck }) {
+function AttendeeList({ people, pics, onCheck }) {
   if (!people.length) return <p className="ev-note">No registrations yet.</p>;
   return (
     <div className="ev-people">
       {people.map((a) => (
         <div key={a.id}>
+          <Avatar url={pics[a.user_id] || null} name={a.attendee_name || 'Member'} />
           <span><b>{a.attendee_name || 'Member'}</b><small>{new Date(a.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></span>
           <button className={a.checked_in ? 'on' : ''} onClick={() => onCheck(a)}>{a.checked_in ? 'Checked in' : 'Check in'}</button>
         </div>
