@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Handshake, Search, ArrowLeft, Plus, X, Trash2, MapPin, Building2, Users } from 'lucide-react';
+import { Handshake, Search, ArrowLeft, ArrowRight, Plus, X, Trash2, MapPin, Building2, Users, List, Send, Binoculars, SlidersHorizontal, Briefcase, Truck, TrendingUp, Star, Gem } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCategories } from '../../lib/db';
 import { openConversation, chatError } from '../../lib/chat';
@@ -13,6 +13,7 @@ const KINDS = {
   investor: 'Investor',
   investment: 'Investment opportunity',
 };
+const KIND_ICON = { partner: Briefcase, co_founder: Users, supplier: Truck, distributor: TrendingUp, investor: Handshake, investment: Star };
 const REQ = { pending: 'Pending', accepted: 'Accepted', declined: 'Declined' };
 const fail = (e) => setupError(e, 'Partnerships', 'phase12_partnerships.sql');
 
@@ -373,6 +374,7 @@ export default function PartnershipsView({ user, name, intent, onOpenBusiness, o
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [create, setCreate] = useState(!!(intent && intent.create));
 
   useEffect(() => {
     if (tab !== 'browse' || openId) return undefined;
@@ -393,32 +395,60 @@ export default function PartnershipsView({ user, name, intent, onOpenBusiness, o
   if (openId) return <ListingPage id={openId} user={user} name={name} onBack={() => setOpenId(null)} onOpenBusiness={onOpenBusiness} onChat={onChat} onToast={onToast} />;
 
   return (
-    <div>
-      <h2 className="d-title">Partnerships</h2>
-      <p className="d-sub">Find partners, suppliers, distributors, co-founders and investors.</p>
+    <div className="hx pt">
+      <section className="hx-hero">
+        <div>
+          <span className="hx-pill"><Handshake size={14} /> Partnerships</span>
+          <h1>Build Powerful<br /><em>Partnerships</em></h1>
+          <p>Find partners, suppliers, distributors, co-founders and investors.</p>
+          <i aria-hidden="true" />
+        </div>
+        <svg viewBox="0 0 150 130" className="hx-art" aria-hidden="true">
+          <circle cx="80" cy="66" r="56" fill="rgba(196,170,255,0.35)" />
+          <circle cx="60" cy="22" r="12" fill="#fff" /><circle cx="60" cy="20" r="4" fill="#6d28d9" /><path d="M52 31c2-6 14-6 16 0z" fill="#6d28d9" />
+          <circle cx="118" cy="34" r="12" fill="#fff" /><circle cx="118" cy="32" r="4" fill="#6d28d9" /><path d="M110 43c2-6 14-6 16 0z" fill="#6d28d9" />
+          <path d="M18 70l34-14 28 10-20 26z" fill="#4c1d95" /><path d="M132 66l-30-12-30 12 24 30z" fill="#4c1d95" />
+          <path d="M50 62l26-10 28 12-18 24-14 4-22-8z" fill="#e9b48a" />
+        </svg>
+      </section>
 
-      <div className="d-tabsbar" role="tablist">
-        {[['browse', 'Browse'], ['mine', 'My listings'], ['sent', 'My requests']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+      <div className="hx-tabs" role="tablist">
+        {[['browse', 'Browse', Binoculars], ['mine', 'My Listings', List], ['sent', 'My Requests', Send]].map(([id, label, Ic]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); if (id !== 'mine') setCreate(false); }}><Ic size={16} /> {label}</button>
         ))}
       </div>
 
-      {tab === 'mine' && <MyListings user={user} cats={cats} startNew={!!(intent && intent.create)} onChat={onChat} />}
+      {tab === 'mine' && <MyListings key={create ? 'n' : 'l'} user={user} cats={cats} startNew={create} onChat={onChat} />}
       {tab === 'sent' && <Sent user={user} onOpen={setOpenId} />}
       {tab === 'browse' && (
         <>
-          <label className="d-search">
-            <Search size={18} />
+          <label className="hx-search">
+            <Search size={19} />
             <input placeholder="Search opportunities…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button type="button" aria-label="Clear filter" onClick={() => setKind('')}><SlidersHorizontal size={18} /></button>
           </label>
-          <div className="d-chips">
-            {Object.entries(KINDS).map(([k, v]) => (
-              <button key={k} className={`d-chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(kind === k ? '' : k)}>{v}</button>
-            ))}
+          <div className="pt-kinds">
+            {Object.entries(KINDS).map(([k, v]) => {
+              const Ic = KIND_ICON[k];
+              return <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(kind === k ? '' : k)}><Ic size={16} /> <span>{v}</span></button>;
+            })}
           </div>
           {err && <p className="msg error d-gap">{err}</p>}
           {loading && <p className="d-sub d-gap">Loading…</p>}
-          {!loading && !err && rows.length === 0 && <div className="d-empty"><Handshake size={22} /><p>No opportunities yet. Post the first one from My listings.</p></div>}
+          {!loading && !err && rows.length === 0 && (
+            <>
+              <div className="pt-none">
+                <Gem size={34} />
+                <div><b>No opportunities yet?</b><small>Be the first to post one from your listings.</small></div>
+                <button onClick={() => { setCreate(true); setTab('mine'); }}>Post Now <ArrowRight size={15} /></button>
+              </div>
+              <div className="pt-empty">
+                <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="30" y="26" width="52" height="40" rx="6" fill="#6d28d9" /><path d="M46 26v-8h20v8" fill="none" stroke="#4c1d95" strokeWidth="5" /><rect x="52" y="40" width="10" height="8" rx="2" fill="#ddd0ff" /><circle cx="82" cy="56" r="13" fill="rgba(255,255,255,0.7)" stroke="#6d28d9" strokeWidth="5" /><path d="M92 66l12 12" stroke="#6d28d9" strokeWidth="6" strokeLinecap="round" /></svg>
+                <b>Start Exploring Opportunities</b>
+                <small>Connect. Collaborate. Grow Together.</small>
+              </div>
+            </>
+          )}
           <div className="d-list">
             {rows.map((p) => <Card key={p.id} p={p} onOpen={() => setOpenId(p.id)} />)}
           </div>
