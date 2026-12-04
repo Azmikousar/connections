@@ -249,7 +249,7 @@ export default function Dashboard({ session }) {
   else if (view === 'membership') screen = <MembershipView user={user} go={go} onToast={setToast} />;
   else if (view === 'admin') screen = <AdminView user={user} />;
   else if (view === 'ai') screen = <AiHubView go={go} onToast={setToast} />;
-  else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} />;
+  else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} go={go} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} go={go} online={online} />;
   else if (view === 'business')
