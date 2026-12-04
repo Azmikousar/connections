@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Gift, Copy, Share2, Users } from 'lucide-react';
+import { Gift, Copy, Share2, Users, Tag, Megaphone, UserPlus, UserCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setupError } from '../../lib/util';
 
@@ -63,34 +63,57 @@ export default function ReferralsView({ user, onToast }) {
     load();
   };
 
+  const copyCode = async () => {
+    try { await navigator.clipboard.writeText(me.referral_code); onToast('Code copied'); } catch { onToast(me.referral_code); }
+  };
+
   return (
-    <div>
-      <h2 className="d-title">Referrals</h2>
-      <p className="d-sub">Invite friends. When they join with your code, you get ₹50 reward credits and they get ₹25.</p>
+    <div className="hx rf">
+      <section className="hx-hero">
+        <div>
+          <span className="hx-pill"><Gift size={14} /> Refer &amp; Earn</span>
+          <h1>Invite Friends<br /><em>Earn Rewards</em></h1>
+          <p>When they join with your code, <b>you get ₹50</b> reward credits and they get ₹25.</p>
+          <i aria-hidden="true" />
+        </div>
+        <svg viewBox="0 0 150 150" className="hx-art" aria-hidden="true">
+          <circle cx="78" cy="80" r="62" fill="rgba(196,170,255,0.35)" />
+          <rect x="38" y="70" width="80" height="62" rx="6" fill="#ede4ff" /><rect x="32" y="56" width="92" height="22" rx="6" fill="#f6f0ff" />
+          <rect x="70" y="56" width="16" height="76" fill="#7c3aed" />
+          <path d="M78 56c-22-26-40-6-22 0zM78 56c22-26 40-6 22 0z" fill="#6d28d9" />
+          <circle cx="30" cy="40" r="13" fill="#fbbf24" /><path d="M30 33l2 5 5 .5-4 3 1.5 5-4.5-3-4.5 3 1.5-5-4-3 5-.5z" fill="#fde68a" />
+          <circle cx="126" cy="36" r="9" fill="#fbbf24" /><circle cx="122" cy="116" r="14" fill="#fbbf24" />
+          <path d="M18 100l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#8b5cf6" />
+        </svg>
+      </section>
       {err && <p className="msg error">{err}</p>}
       {loading && <p className="d-sub">Loading…</p>}
 
       {me && (
-        <section className="d-pform">
-          <h3>Your referral code</h3>
-          <div className="d-refcode">{me.referral_code || '—'}</div>
-          {link && <small className="d-note">{link}</small>}
-          <div className="d-biz-actions">
-            <button className="btn btn-primary d-small solid" onClick={share}><Share2 size={16} /> Share</button>
-            <button className="btn btn-outline d-small" onClick={copy}><Copy size={16} /> Copy link</button>
-          </div>
+        <section className="hx-card">
+          <div className="hx-card-h"><span><Tag size={20} /> Your Referral Code</span><small><Megaphone size={13} /> Share the opportunity</small></div>
+          <div className="rf-code"><b>{me.referral_code || '—'}</b><button onClick={copyCode} aria-label="Copy code"><Copy size={18} /></button></div>
+          <button className="hx-solid" onClick={share}><Share2 size={17} /> Share</button>
+          <button className="hx-ghost" onClick={copy}><Copy size={16} /> Copy Link</button>
         </section>
       )}
 
       {me && (
-        <div className="d-tiles">
-          <div className="d-tile"><span className="d-tile-ico"><Users size={18} /></span><b>{rows.length}</b><small>Friends joined</small></div>
-          <div className="d-tile"><span className="d-tile-ico"><Gift size={18} /></span><b>₹{earned.toLocaleString('en-IN')}</b><small>Credits earned</small></div>
+        <div className="hx-stats">
+          <div><span><Users size={20} /></span><div><b>{rows.length}</b><small>Friends Joined</small></div></div>
+          <div><span><Gift size={20} /></span><div><b>₹{earned.toLocaleString('en-IN')}</b><small>Your Rewards</small></div></div>
         </div>
       )}
 
+      <div className="hx-sec"><i /><h3>How It Works</h3><i /></div>
+      <div className="rf-steps">
+        <div><em>1</em><UserPlus size={24} /><b>Invite Friends</b><small>Share your referral code or link</small></div>
+        <div><em>2</em><UserCheck size={24} /><b>They Join</b><small>Your friend signs up using your code</small></div>
+        <div><em>3</em><Gift size={24} /><b>Earn Rewards</b><small>Get ₹50 and they get ₹25</small></div>
+      </div>
+
       {me && !me.referred_by && (
-        <form className="d-pform" onSubmit={claim}>
+        <form className="hx-card" onSubmit={claim}>
           <h3>Have a friend's code?</h3>
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. CN4F2A9C" maxLength={20} required />
           <button className="btn btn-primary" disabled={busy || !code.trim()}>{busy ? 'Applying…' : 'Apply code'}</button>
