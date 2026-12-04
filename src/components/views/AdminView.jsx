@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ShieldCheck, Users, Building2, Flag, Tag, Crown, ScrollText, Trash2, Search, LayoutGrid, Check, X } from 'lucide-react';
+import { ShieldCheck, Users, Building2, Flag, Tag, Crown, ScrollText, Trash2, Search, LayoutGrid, Check, X, BarChart3, FileText, History, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setupError, money } from '../../lib/util';
 
@@ -26,32 +26,69 @@ function Tile({ label, value, sub, onClick }) {
   );
 }
 
+function ago(iso) {
+  const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 60) return `${m}m ago`;
+  if (m < 1440) return `${Math.round(m / 60)}h ago`;
+  return `${Math.round(m / 1440)}d ago`;
+}
+
+function Stat({ icon: Icon, value, label, sub, onClick }) {
+  return (
+    <button className="ad-stat" onClick={onClick} disabled={!onClick}>
+      <span><Icon size={20} /></span>
+      <div><b>{value}</b><small>{label}</small>{sub && <em>{sub}</em>}</div>
+    </button>
+  );
+}
+
 /* ---------- Overview ---------- */
 function Overview({ setTab }) {
   const [s, setS] = useState(null);
+  const [log, setLog] = useState([]);
   const [err, setErr] = useState('');
-  useEffect(() => { rpc('admin_stats').then(({ data, error }) => (error ? setErr(fail(error)) : setS(data))); }, []);
+  useEffect(() => {
+    rpc('admin_stats').then(({ data, error }) => (error ? setErr(fail(error)) : setS(data)));
+    supabase.from('admin_log').select('id,action,detail,created_at').order('created_at', { ascending: false }).limit(3).then(({ data }) => setLog(data || []));
+  }, []);
   if (err) return <p className="msg error">{err}</p>;
   if (!s) return <p className="d-sub">Loading…</p>;
   return (
     <>
-      <h3 className="d-h">Needs attention</h3>
-      <div className="d-tiles">
-        <Tile label="Reported posts" value={s.reported_posts} onClick={() => setTab('reports')} />
-        <Tile label="Categories to approve" value={s.pending_categories} onClick={() => setTab('categories')} />
-        <Tile label="Membership requests" value={s.pending_memberships} onClick={() => setTab('membership')} />
-      </div>
-      <h3 className="d-h">Platform</h3>
-      <div className="d-tiles">
-        <Tile label="Members" value={s.members} sub={`${s.paid_members} on a paid plan`} onClick={() => setTab('members')} />
-        <Tile label="Businesses" value={s.businesses} sub={`${s.verified} verified`} onClick={() => setTab('businesses')} />
-        <Tile label="Products" value={s.products} />
-        <Tile label="Orders" value={s.orders} />
-        <Tile label="Posts" value={s.posts} />
-        <Tile label="Jobs" value={s.jobs} />
-        <Tile label="Events" value={s.events} />
-        <Tile label="Courses" value={s.courses} />
-      </div>
+      <section className="ad-card">
+        <div className="ad-h"><span><BarChart3 size={22} /> Platform Overview</span></div>
+        <div className="ad-grid">
+          <Stat icon={FileText} value={s.reported_posts} label="Reported Posts" onClick={() => setTab('reports')} />
+          <Stat icon={Tag} value={s.pending_categories} label="Categories to Approve" onClick={() => setTab('categories')} />
+          <Stat icon={Users} value={s.pending_memberships} label="Membership Requests" onClick={() => setTab('membership')} />
+          <div className="ad-stat ok"><span><ShieldCheck size={20} /></span><div><small>Platform Status</small><b className="act"><i /> Active</b><em>Data connected</em></div></div>
+        </div>
+        <div className="ad-mini">
+          {[['Members', s.members, 'members'], ['Businesses', s.businesses, 'businesses'], ['Products', s.products], ['Orders', s.orders], ['Posts', s.posts], ['Jobs', s.jobs], ['Events', s.events], ['Courses', s.courses]].map(([l, v, t]) => (
+            <button key={l} disabled={!t} onClick={() => t && setTab(t)}><b>{v}</b><small>{l}</small></button>
+          ))}
+        </div>
+        <p className="d-note">{s.paid_members} member{s.paid_members === 1 ? '' : 's'} on a paid plan · {s.verified} verified business{s.verified === 1 ? '' : 'es'}</p>
+      </section>
+
+      <section className="ad-card">
+        <div className="ad-h"><span><CheckCircle2 size={22} /> Quick Actions</span></div>
+        <div className="ad-quick">
+          {[['Verify Businesses', ShieldCheck, 'businesses'], ['Manage Categories', Tag, 'categories'], ['View Reports', BarChart3, 'reports'], ['Check Logs', FileText, 'log']].map(([l, Ic, t]) => (
+            <button key={l} onClick={() => setTab(t)}><span><Ic size={20} /></span>{l}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="ad-card">
+        <div className="ad-h"><span><History size={22} /> Recent Activities</span><button onClick={() => setTab('log')}>View All <ArrowRight size={15} /></button></div>
+        {log.length === 0 && <p className="d-sub">No admin actions yet.</p>}
+        {log.map((l) => (
+          <div className="ad-act" key={l.id}><CheckCircle2 size={18} /><span>{l.action}{l.detail ? `: ${l.detail}` : ''}</span><small>{ago(l.created_at)}</small></div>
+        ))}
+      </section>
+
+      <div className="ad-foot"><Crown size={34} /><p><b>Grow a Trusted Community</b><br />Keep the platform safe, secure and valuable for everyone.</p></div>
     </>
   );
 }
@@ -430,18 +467,23 @@ export default function AdminView({ user }) {
   }, [user.id]);
 
   if (ok === null) return <p className="d-sub">Loading…</p>;
-  if (!ok) return <div><h2 className="d-title">Admin</h2>{err ? <p className="msg error">{err}</p> : <p className="msg error">You do not have access to this area.</p>}</div>;
+  if (!ok) return <div className="dk ad"><section className="dk-hero"><div><h1>Admin Panel</h1></div></section>{err ? <p className="msg error">{err}</p> : <p className="msg error">You do not have access to this area.</p>}</div>;
 
   return (
-    <div>
-      <h2 className="d-title"><ShieldCheck size={22} /> Admin</h2>
-      <p className="d-sub">Moderation, verification and platform overview.</p>
-      <div className="d-chips d-admin-tabs">
+    <div className="dk ad">
+      <section className="dk-hero center">
+        <span className="ad-shield"><ShieldCheck size={46} /></span>
+        <div>
+          <h1>Admin Panel</h1>
+          <p>Moderation • Verification • Platform Overview</p>
+        </div>
+      </section>
+      <div className="ad-tabs">
         {TABS.map(([id, label, Icon]) => (
-          <button key={id} className={`d-chip ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}><Icon size={14} /> {label}</button>
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Icon size={15} /> {label}</button>
         ))}
       </div>
-      <div className="d-gap">
+      <div className="ad-body">
         {tab === 'overview' && <Overview setTab={setTab} />}
         {tab === 'reports' && <Reports />}
         {tab === 'businesses' && <Businesses />}
