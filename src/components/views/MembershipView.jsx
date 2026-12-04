@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Crown, Check, Clock, X, Printer, Gift } from 'lucide-react';
+import { Crown, Check, Clock, X, Printer, Gift, Star, ArrowRight, ChevronRight, Headphones, BarChart3, Rocket, Briefcase, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setupError, money } from '../../lib/util';
 
@@ -119,65 +119,85 @@ export default function MembershipView({ user, go, onToast }) {
     load();
   };
 
+  const ICON = { prime: Crown, pro: ShieldCheck, business_pro: ShieldCheck };
+  const planArt = (id) => (id === 'prime' ? <Rocket size={44} /> : <Briefcase size={44} />);
+
   return (
-    <div>
-      <h2 className="d-title">Membership</h2>
-      <p className="d-sub">Free, Prime and Business Pro plans.</p>
+    <div className="dk mp">
+      <section className="dk-hero">
+        <div>
+          <h1><Crown size={26} className="gold" /> Membership</h1>
+          <p>Unlock more opportunities, grow your business faster.</p>
+        </div>
+        <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
+          <ellipse cx="78" cy="84" rx="62" ry="16" fill="none" stroke="#a78bfa" strokeWidth="2" />
+          <path d="M34 82l-6-50 28 24 22-38 22 38 28-24-6 50z" fill="#b79cfb" /><path d="M34 82l-6-50 28 24 22-38v64z" fill="#9a73f7" />
+          <rect x="34" y="82" width="88" height="10" rx="4" fill="#7c3aed" />
+          <circle cx="28" cy="30" r="6" fill="#ddd0ff" /><circle cx="78" cy="14" r="6" fill="#ddd0ff" /><circle cx="128" cy="30" r="6" fill="#ddd0ff" />
+        </svg>
+      </section>
       {err && <p className="msg error">{err}</p>}
       {loading && <p className="d-sub">Loading…</p>}
 
       {!loading && !err && current && (
-        <section className="d-pform d-curplan">
-          <div className="d-form-head">
-            <h3><Crown size={18} /> {current.name} plan</h3>
-            {active && <button className="btn btn-outline d-small" onClick={cancel}>Cancel</button>}
-          </div>
-          <p className="d-sub">{active ? `Active until ${day(mem.expires_at)}` : 'You are on the Free plan.'}</p>
-          <p className="d-sub">Reward credits: <b>₹{credits.toLocaleString('en-IN')}</b> · <button className="d-link" onClick={() => go('referrals')}>earn more</button></p>
-          {pending && <p className="msg info"><Clock size={14} /> Your request for {plans.find((p) => p.id === pending.plan)?.name} is waiting for the team to activate it.</p>}
-        </section>
+        <>
+          {pending ? (
+            <div className="mp-note"><Star size={26} fill="currentColor" /><p>Your request for {plans.find((p) => p.id === pending.plan)?.name} is waiting for the team to activate it.</p></div>
+          ) : (
+            <div className="mp-note"><Crown size={26} /><p><b>{current.name} plan</b><br />{active ? `Active until ${day(mem.expires_at)}` : 'You are on the Free plan.'}</p>{active && <button onClick={cancel}>Cancel</button>}</div>
+          )}
+          <p className="mp-credits"><Gift size={15} /> Reward credits: <b>₹{credits.toLocaleString('en-IN')}</b> · <button className="d-link" onClick={() => go('referrals')}>earn more</button></p>
+        </>
       )}
 
       {!loading && !err && (
         <>
-          <div className="d-tabsbar" role="tablist">
+          <div className="mp-tabs" role="tablist">
             {[['plans', 'Plans'], ['history', 'Payment history']].map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
             ))}
           </div>
 
           {tab === 'plans' && (
             <>
-              <div className="d-chips">
-                {MONTHS.map(([m, label]) => <button key={m} className={`d-chip ${months === m ? 'on' : ''}`} onClick={() => setMonths(m)}>{label}</button>)}
+              <div className="mp-months">
+                {MONTHS.map(([m, label]) => <button key={m} className={months === m ? 'on' : ''} onClick={() => setMonths(m)}>{label}</button>)}
               </div>
-              <div className="d-plans">
-                {plans.map((p) => {
+              <div className="mp-plans">
+                {plans.map((p, idx) => {
                   const isCur = p.id === currentId;
                   const cost = p.price_month * months;
+                  const Ic = ICON[p.id] || Crown;
+                  const free = p.price_month === 0;
                   return (
-                    <div className={`d-plan ${isCur ? 'cur' : ''}`} key={p.id}>
-                      <h3>{p.name}</h3>
-                      <p className="d-plan-price">{p.price_month > 0 ? <>{money(p.price_month)}<small> / month</small></> : 'Free'}</p>
-                      <ul>
-                        {p.features.map((f) => <li key={f}><Check size={15} /> {f}</li>)}
-                        {p.coming.map((f) => <li key={f} className="soon"><Clock size={15} /> {f} · soon</li>)}
-                      </ul>
-                      {p.price_month === 0 ? (
-                        <button className="btn btn-outline" disabled>{isCur ? 'Current plan' : 'Included'}</button>
-                      ) : (
-                        <>
-                          <button className="btn btn-primary" disabled={!!busy || credits < cost} onClick={() => buy(p)}>
-                            {busy === p.id ? 'Working…' : `${isCur ? 'Renew' : 'Upgrade'} · ${money(cost)} credits`}
-                          </button>
-                          {credits < cost && <small className="d-note">You need {money(cost - credits)} more credits.</small>}
-                          <button className="btn btn-outline" disabled={!!pending} onClick={() => setAsking(p)}>Pay directly instead</button>
-                        </>
-                      )}
-                    </div>
+                    <article className={`mp-plan ${isCur ? 'cur' : ''} ${free ? 'free' : ''}`} key={p.id}>
+                      {idx === 1 && !free && <span className="mp-pop">Popular</span>}
+                      <div className="mp-left">
+                        <div className="mp-title"><span className="mp-badge"><Ic size={24} /></span><div><h3>{p.name}</h3><p className="mp-price">{free ? 'Free' : <>{money(p.price_month)}<small> / month</small></>}</p></div></div>
+                        <ul>
+                          {p.features.map((f) => <li key={f}><Check size={13} /> {f}</li>)}
+                          {p.coming.map((f) => <li key={f} className="soon"><Clock size={13} /> {f} · soon</li>)}
+                        </ul>
+                      </div>
+                      <div className="mp-right">
+                        {!free && <><span className="mp-art">{planArt(p.id)}</span><b>{idx === 1 ? 'Go Prime, Grow Bigger' : 'For Growing Businesses'}</b></>}
+                        {free ? (
+                          <button className="mp-btn ghost" disabled>{isCur ? 'Current plan' : 'Included'}</button>
+                        ) : (
+                          <>
+                            <button className="mp-btn" disabled={!!busy || credits < cost} onClick={() => buy(p)}>
+                              {busy === p.id ? 'Working…' : <>{isCur ? 'Renew' : 'Upgrade'} · {money(cost)} <ArrowRight size={14} /></>}
+                            </button>
+                            {credits < cost && <small>Need {money(cost - credits)} more credits</small>}
+                            <button className="mp-btn ghost" disabled={!!pending} onClick={() => setAsking(p)}>Pay directly instead</button>
+                          </>
+                        )}
+                      </div>
+                    </article>
                   );
                 })}
               </div>
+              <div className="mp-foot"><Gift size={30} /><p><b>Invest in your growth today!</b><br />Choose the plan that fits your business needs.</p><ChevronRight size={20} /></div>
               <p className="d-note">Plans are prepaid, with no automatic renewal. Online payment by card or UPI is coming soon.</p>
             </>
           )}
