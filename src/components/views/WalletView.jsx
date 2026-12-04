@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Wallet, Gift, TrendingUp, ShoppingBag, X, Printer, Download, Info } from 'lucide-react';
+import { Wallet, Gift, TrendingUp, ShoppingBag, X, Printer, Download, Info, BarChart3, ReceiptText, RotateCcw, ChevronRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setupError, money } from '../../lib/util';
 
@@ -22,13 +22,13 @@ function downloadCsv(filename, header, rows) {
   URL.revokeObjectURL(url);
 }
 
-function Tile({ icon: Icon, label, value, sub }) {
+function Tile({ icon: Icon, label, value, sub, onMore }) {
   return (
-    <div className="d-tile">
-      <span className="d-tile-ico"><Icon size={18} /></span>
+    <div className="wl-tile">
+      <div className="wl-tile-h"><span><Icon size={20} /></span><small>{label}</small></div>
       <b>{value}</b>
-      <small>{label}</small>
       {sub && <em>{sub}</em>}
+      <button onClick={onMore}>View Details <ChevronRight size={14} /></button>
     </div>
   );
 }
@@ -136,15 +136,30 @@ export default function WalletView({ user, go }) {
   const buyerName = (o) => o.delivery_name || 'Customer';
   const sellerName = (o) => bizName[o.business_id] || 'Seller';
 
+  const goTab = (id, f = 'all') => { setTab(id); setFilter(f); };
+
   return (
-    <div>
-      <h2 className="d-title">Wallet</h2>
-      <p className="d-sub">Your credits, sales and purchases in one place.</p>
+    <div className="hx wl">
+      <section className="hx-hero">
+        <div>
+          <h1>Wallet</h1>
+          <p>Your credits, sales and purchases in one place.</p>
+          <i aria-hidden="true" />
+        </div>
+        <svg viewBox="0 0 150 130" className="hx-art" aria-hidden="true">
+          <circle cx="80" cy="66" r="56" fill="rgba(196,170,255,0.35)" />
+          <rect x="52" y="14" width="64" height="70" rx="8" fill="#4c1d95" />
+          <rect x="30" y="38" width="88" height="66" rx="12" fill="#7c3aed" /><rect x="30" y="38" width="88" height="14" rx="7" fill="#8b5cf6" />
+          <rect x="92" y="62" width="34" height="24" rx="12" fill="#5b21b6" /><circle cx="104" cy="74" r="5" fill="#fbbf24" />
+          <circle cx="36" cy="98" r="15" fill="#fbbf24" /><circle cx="36" cy="98" r="9" fill="#fde68a" />
+          <circle cx="124" cy="104" r="13" fill="#fbbf24" /><circle cx="48" cy="24" r="10" fill="#fbbf24" />
+        </svg>
+      </section>
       {err && <p className="msg error">{err}</p>}
 
-      <div className="d-tabsbar" role="tablist">
-        {[['overview', 'Overview'], ['sales', 'Sales'], ['purchases', 'Purchases'], ['credits', 'Credits']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={`d-tabbtn ${tab === id ? 'on' : ''}`} onClick={() => { setTab(id); setFilter('all'); }}>{label}</button>
+      <div className="hx-tabs c4" role="tablist">
+        {[['overview', 'Overview', Wallet], ['sales', 'Sales', BarChart3], ['purchases', 'Purchases', ShoppingBag], ['credits', 'Credits', ReceiptText]].map(([id, label, Ic]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => goTab(id)}><Ic size={16} /> {label}</button>
         ))}
       </div>
 
@@ -152,14 +167,14 @@ export default function WalletView({ user, go }) {
 
       {!loading && tab === 'overview' && (
         <>
-          <div className="d-tiles">
-            <Tile icon={Gift} label="Reward credits" value={`₹${credits.toLocaleString('en-IN')}`} />
-            <Tile icon={TrendingUp} label="Sales delivered" value={money(earned)} sub={pending ? `${money(pending)} in progress` : null} />
-            <Tile icon={ShoppingBag} label="Spent on purchases" value={money(spent)} />
-            <Tile icon={Wallet} label="Cancelled / refunded orders" value={cancelled} />
+          <div className="wl-grid">
+            <Tile icon={Gift} label="Reward Credits" value={`₹${credits.toLocaleString('en-IN')}`} onMore={() => goTab('credits')} />
+            <Tile icon={TrendingUp} label="Sales Delivered" value={money(earned)} sub={pending ? `${money(pending)} in progress` : null} onMore={() => goTab('sales', 'delivered')} />
+            <Tile icon={ShoppingBag} label="Spent on Purchases" value={money(spent)} onMore={() => goTab('purchases')} />
+            <Tile icon={RotateCcw} label="Cancelled / Refunded Orders" value={cancelled} onMore={() => goTab(buys.some((o) => o.status === 'cancelled') ? 'purchases' : 'sales', 'cancelled')} />
           </div>
-          <div className="msg info d-infobox">
-            <Info size={16} />
+          <div className="wl-info">
+            <Info size={20} />
             <span>Buyers pay sellers directly (cash on delivery or at pickup), so Connections does not hold your sales money and there is nothing to withdraw yet. Withdrawals, online payments and refunds to your bank arrive when online payment is added. Reward credits come from referrals.</span>
           </div>
           <button className="btn btn-outline d-cta left" disabled title="Coming with online payments">Withdraw to bank · coming soon</button>
@@ -195,3 +210,4 @@ export default function WalletView({ user, go }) {
     </div>
   );
 }
+ 
