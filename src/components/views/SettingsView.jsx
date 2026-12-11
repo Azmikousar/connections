@@ -25,7 +25,7 @@ export default function SettingsView({ user, name, onSoon, go }) {
       <section className="dk-hero">
         <div>
           <h1>Settings</h1>
-          <p>{name}<br />{user.email}</p>
+          <p>{name}<br />{user.email || user.phone}</p>
         </div>
         <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
           <circle cx="86" cy="56" r="40" fill="#8b5cf6" />
