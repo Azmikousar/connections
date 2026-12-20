@@ -1,9 +1,9 @@
 {
-  "appId": "com.tezconnect.app",
+  "appId": "com.connection.app",
   "appName": "Connections",
   "webDir": "dist",
   "server": {
-    "url": "https://tezconnect.vercel.app",
+    "url": "https://connections-orpin.vercel.app/",
     "cleartext": true,
     "androidScheme": "https"
   },

@@ -20,6 +20,7 @@ import JobsView from './views/JobsView.jsx';
 import EventsView from './views/EventsView.jsx';
 import LearningView from './views/LearningView.jsx';
 import PartnershipsView from './views/PartnershipsView.jsx';
+import HomeServicesView from './views/HomeServicesView.jsx';
 import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
@@ -244,6 +245,7 @@ export default function Dashboard({ session }) {
   else if (view === 'events') screen = <EventsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'learning') screen = <LearningView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onToast={setToast} />;
   else if (view === 'partnerships') screen = <PartnershipsView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onChat={openChat} onToast={setToast} />;
+  else if (view === 'homeservices') screen = <HomeServicesView key={intent ? 'i' : 'n'} user={user} name={name} intent={intent} onOpenBusiness={openBusiness} onToast={setToast} />;
   else if (view === 'wallet') screen = <WalletView user={user} go={go} />;
   else if (view === 'referrals') screen = <ReferralsView user={user} onToast={setToast} />;
   else if (view === 'membership') screen = <MembershipView user={user} go={go} onToast={setToast} />;
