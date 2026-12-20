@@ -8,7 +8,7 @@ import { fail, SLOT_TEXT, dayText, STATUS_TEXT } from '../../lib/cs';
 const monthName = () => new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
 /* small "change image" button that uploads straight away */
-function ImgBtn({ userId, kind, url, onUrl, onError }) {
+export function ImgBtn({ userId, kind, url, onUrl, onError }) {
   const [busy, setBusy] = useState(false);
   const pick = async (e) => {
     const f = e.target.files && e.target.files[0];
@@ -28,7 +28,7 @@ function ImgBtn({ userId, kind, url, onUrl, onError }) {
 }
 
 /* ---------- Catalogue ---------- */
-function SvcRow({ s, userId, reload, onError, onToast }) {
+export function SvcRow({ s, userId, reload, onError, onToast, onSaved }) {
   const [f, setF] = useState({ price: s.price ?? '', duration_min: s.duration_min ?? '', description: s.description || '', popular: s.popular, active: s.active, image_url: s.image_url || null });
   const [busy, setBusy] = useState(false);
   const dirty = String(f.price) !== String(s.price ?? '') || String(f.duration_min) !== String(s.duration_min ?? '') || f.description !== (s.description || '') || f.popular !== s.popular || f.active !== s.active || f.image_url !== (s.image_url || null);
@@ -39,7 +39,7 @@ function SvcRow({ s, userId, reload, onError, onToast }) {
       description: f.description.trim() || null, popular: f.popular, active: f.active, image_url: f.image_url,
     }).eq('id', s.id);
     setBusy(false);
-    if (error) onError(fail(error)); else { onToast('Saved'); reload(); }
+    if (error) onError(fail(error)); else { onToast('Saved'); reload(); if (onSaved) onSaved(); }
   };
   return (
     <div className="cs-svcrow">
