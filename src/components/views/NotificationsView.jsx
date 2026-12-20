@@ -16,6 +16,7 @@ const KIND = {
   enrollment_update: { icon: GraduationCap, text: 'approved your course enrolment', to: 'learning' },
   partner_request: { icon: Handshake, text: 'sent you a collaboration request', to: 'partnerships', opts: { tab: 'mine' } },
   partner_update: { icon: Handshake, text: 'answered your collaboration request', to: 'partnerships', opts: { tab: 'sent' } },
+  cs_update: { icon: Wrench, text: 'Connections Services update', to: 'ccservices', opts: { tab: 'bookings' }, system: true },
   hs_new: { icon: Wrench, text: 'booked your home service', to: 'homeservices', opts: { tab: 'provide' } },
   hs_update: { icon: Wrench, text: 'updated a home service booking', to: 'homeservices', opts: { tab: 'bookings' } },
   referral: { icon: Gift, text: 'joined with your referral code', to: 'referrals' },
@@ -26,7 +27,7 @@ const KIND = {
 
 const GROUPS = {
   requests: ['connection_request', 'connection_accepted', 'enquiry', 'job_application', 'application_update', 'enrollment', 'enrollment_update', 'partner_request', 'partner_update'],
-  activity: ['like', 'comment', 'review', 'order_new', 'order_update', 'referral', 'hs_new', 'hs_update'],
+  activity: ['like', 'comment', 'review', 'order_new', 'order_update', 'referral', 'hs_new', 'hs_update', 'cs_update'],
   events: ['event_register'],
 };
 const TABS = [['all', 'All', LayoutGrid], ['requests', 'Requests', MessageCircle], ['activity', 'Activity', Heart], ['events', 'Events', CalendarDays]];
@@ -139,7 +140,7 @@ export default function NotificationsView({ user, go, onChanged }) {
                   <span className="nt-ico"><Icon size={11} /></span>
                 </span>
                 <span className="nt-main">
-                  <span className="nt-text"><b>{a?.full_name || 'Someone'}</b> {k.text}</span>
+                  <span className="nt-text">{k.system ? <b>{k.text}</b> : <><b>{a?.full_name || 'Someone'}</b> {k.text}</>}</span>
                   <small>{ago(n.created_at)}{n.preview ? <> <em>•</em> “{n.preview}”</> : null}</small>
                 </span>
                 <ChevronRight size={18} />

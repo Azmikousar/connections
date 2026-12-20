@@ -21,6 +21,7 @@ export const MENU = [
     group: 'Business',
     items: [
       { id: 'business', label: 'My Business', icon: Building2, ready: true },
+      { id: 'ccservices', label: 'Connections Services', icon: Sparkles, ready: true },
       { id: 'homeservices', label: 'Home Services', icon: Wrench, ready: true },
       { id: 'marketplace', label: 'Marketplace', icon: Store, text: 'Buy and sell physical and digital products with orders, reviews and secure payments.' },
       { id: 'leads', label: 'Leads', icon: Target, text: 'Customer enquiries, follow-ups, sales pipeline and conversion tracking.' },

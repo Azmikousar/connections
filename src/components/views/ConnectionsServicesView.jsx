@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Search, ArrowRight, ArrowLeft, X, Scissors, Sparkles, Hand, Star, Heart, Droplets, Home, Bug, Paintbrush, Wrench,
+  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Clock,
+} from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { money } from '../../lib/util';
+import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
+import CsWork from './CsWork.jsx';
+import CsManage from './CsManage.jsx';
+
+const ICONS = { hair: Scissors, makeup: Sparkles, mehndi: Hand, 'nail-art': Star, facial: Heart, spa: Droplets, 'home-help': Home, 'cleaning-pest': Bug, 'deep-clean': Sparkles, painting: Paintbrush, repairs: Wrench };
+
+/* image or a soft gradient with the category icon */
+export function Pic({ url, slug, className = '' }) {
+  const Ic = ICONS[slug] || Sparkles;
+  return (
+    <span className={`cs-pic ${className}`}>
+      {url ? <img src={url} alt="" loading="lazy" /> : <Ic size={28} />}
+    </span>
+  );
+}
+
+/* ---------- Service details + booking ---------- */
+function ServiceSheet({ svc, cat, name, onClose, onBooked }) {
+  const [step, setStep] = useState('info');
+  const [f, setF] = useState({ name: name || '', phone: '', address: '', city: '', date: today(), slot: 'morning', notes: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const bookable = svc.price != null;
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    const { error } = await supabase.rpc('cs_book', { p_service: svc.id, p_name: f.name, p_phone: f.phone, p_address: f.address, p_city: f.city, p_date: f.date, p_slot: f.slot, p_notes: f.notes });
+    setBusy(false);
+    if (error) setErr(fail(error)); else onBooked();
+  };
+  return (
+    <div className="d-overlay center" onClick={onClose}>
+      <div className="d-sheet cs-sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="cs-x" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        {step === 'info' ? (
+          <>
+            <Pic url={svc.image_url || cat?.image_url} slug={cat?.slug} className="hero" />
+            <h3 className="cs-title">{svc.name}</h3>
+            <p className="cs-meta">{cat?.name}{svc.duration_min ? ` · ${dur(svc.duration_min)}` : ''}</p>
+            {svc.description && <p className="cs-desc">{svc.description}</p>}
+            <ul className="cs-ticks"><li><Check size={14} /> Professional comes to your home</li><li><Check size={14} /> Pay after the service (cash or UPI)</li></ul>
+            <div className="cs-buy"><b>{bookable ? money(svc.price) : 'Price coming soon'}</b><button className="cs-cta" disabled={!bookable} onClick={() => setStep('form')}>Book now <ArrowRight size={15} /></button></div>
+          </>
+        ) : (
+          <form className="form" onSubmit={submit}>
+            <button type="button" className="hs-back" onClick={() => setStep('info')}><ArrowLeft size={16} /> {svc.name} · {money(svc.price)}</button>
+            <label className="d-field"><span>Your name</span><input value={f.name} onChange={set('name')} required maxLength={80} /></label>
+            <label className="d-field"><span>Phone number</span><input type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} required /></label>
+            <label className="d-field"><span>Address</span><textarea rows={2} value={f.address} onChange={set('address')} required minLength={5} maxLength={400} placeholder="House no., street, area" /></label>
+            <label className="d-field"><span>City</span><input value={f.city} onChange={set('city')} required maxLength={60} /></label>
+            <div className="hs-two">
+              <label className="d-field"><span>Date</span><input type="date" min={today()} value={f.date} onChange={set('date')} required /></label>
+              <label className="d-field"><span>Time slot</span><select value={f.slot} onChange={set('slot')}>{SLOTS.map(([id, l, t]) => <option key={id} value={id}>{l} · {t}</option>)}</select></label>
+            </div>
+            <label className="d-field"><span>Notes (optional)</span><textarea rows={2} value={f.notes} onChange={set('notes')} maxLength={500} /></label>
+            {err && <p className="msg error">{err}</p>}
+            <button className="btn btn-primary" disabled={busy}>{busy ? 'Booking…' : `Confirm booking · ${money(svc.price)}`}</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Services tab ---------- */
+function ServicesTab({ cats, svcs, settings, isAdmin, name, onToast, goBookings }) {
+  const [q, setQ] = useState('');
+  const [catId, setCatId] = useState(null);
+  const [allPop, setAllPop] = useState(false);
+  const [open, setOpen] = useState(null);
+  const catsRef = useRef(null);
+  const catOf = (id) => cats.find((c) => c.id === id);
+  const live = svcs.filter((s) => s.active);
+  const popular = live.filter((s) => s.popular);
+  const term = q.trim().toLowerCase();
+  const shown = term ? live.filter((s) => s.name.toLowerCase().includes(term) || catOf(s.category_id)?.name.toLowerCase().includes(term)) : catId ? live.filter((s) => s.category_id === catId) : null;
+  const banner = settings.banner_image;
+
+  const Card = ({ s }) => (
+    <button className="cs-card" onClick={() => setOpen(s)}>
+      <Pic url={s.image_url || catOf(s.category_id)?.image_url} slug={catOf(s.category_id)?.slug} />
+      <b>{s.name}</b>
+      <small>{s.price != null ? <>{money(s.price)}{s.duration_min ? ` · ${dur(s.duration_min)}` : ''}</> : 'Price coming soon'}</small>
+    </button>
+  );
+
+  return (
+    <div className="hs-page">
+      <label className="hs-search"><Search size={19} /><input placeholder="Search for a service" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+
+      {!term && (
+        <section className="cs-banner" style={banner ? { backgroundImage: `linear-gradient(90deg, rgba(42,11,94,0.88) 30%, rgba(42,11,94,0.15)), url(${banner})` } : undefined}>
+          <h2>{settings.banner_title || 'Beauty & home services at your doorstep'}</h2>
+          <p>{settings.banner_sub || 'Book a professional from Connections'}</p>
+          <ul><li><Check size={14} /> Book in minutes</li><li><Check size={14} /> At your home</li><li><Check size={14} /> Pay after the service</li></ul>
+          <button onClick={() => catsRef.current && catsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Book Now <ArrowRight size={16} /></button>
+        </section>
+      )}
+
+      {!term && (
+        <div className="cs-cats" ref={catsRef}>
+          {cats.filter((c) => c.active).map((c) => (
+            <button key={c.id} className={catId === c.id ? 'on' : ''} onClick={() => setCatId(catId === c.id ? null : c.id)}>
+              <Pic url={c.image_url} slug={c.slug} /><span>{c.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {shown ? (
+        <>
+          {catId && !term && <h2 className="hs-h2">{catOf(catId)?.name}</h2>}
+          <div className="cs-grid">{shown.map((s) => <Card key={s.id} s={s} />)}</div>
+          {shown.length === 0 && <div className="d-empty"><Search size={22} /><p>No services here yet.</p></div>}
+        </>
+      ) : (
+        <>
+          {popular.length > 0 && (
+            <>
+              <div className="cs-sec"><h2>Popular Services</h2><button onClick={() => setAllPop(!allPop)}>{allPop ? 'Show less' : 'View All'} <ArrowRight size={15} /></button></div>
+              <div className={allPop ? 'cs-grid' : 'cs-row'}>{popular.map((s) => <Card key={s.id} s={s} />)}</div>
+            </>
+          )}
+          {popular.length === 0 && isAdmin && <p className="d-note">Admin: open Manage → Catalogue to add prices and images, and mark services as Popular.</p>}
+          {live.every((s) => s.price == null) && !isAdmin && <p className="d-note">Prices are being added. Services become bookable as soon as they have a price.</p>}
+        </>
+      )}
+
+      {open && <ServiceSheet svc={open} cat={catOf(open.category_id)} name={name} onClose={() => setOpen(null)} onBooked={() => { setOpen(null); onToast('Booking requested'); goBookings(); }} />}
+    </div>
+  );
+}
+
+/* ---------- My bookings ---------- */
+function MyBookings({ user, onToast }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('cs_bookings').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }).limit(100);
+    if (error) setErr(fail(error)); else { setErr(''); setRows(data || []); }
+  }, [user.id]);
+  useEffect(() => { load(); }, [load]);
+  const cancel = async (b) => {
+    if (!window.confirm('Cancel this booking?')) return;
+    const { error } = await supabase.rpc('cs_cancel', { p_id: b.id });
+    if (error) setErr(fail(error)); else { onToast('Booking cancelled'); load(); }
+  };
+  return (
+    <div className="hs-list">
+      {err && <p className="msg error">{err}</p>}
+      {!rows && !err && <p className="d-sub">Loading…</p>}
+      {rows && rows.length === 0 && <div className="d-empty"><ClipboardList size={22} /><p>No bookings yet. Pick a service from the Services tab.</p></div>}
+      {(rows || []).map((b) => (
+        <article className="hs-bk" key={b.id}>
+          <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st s-${b.status === 'assigned' ? 'accepted' : b.status === 'requested' ? '' : b.status}`}>{STATUS_TEXT[b.status]}</span></div>
+          <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
+          <p><MapPin size={14} /> {b.address}, {b.city}</p>
+          {b.pro_name && b.status !== 'cancelled' && <p><UserRound size={14} /> {b.pro_name}{b.pro_phone ? <> · <a href={`tel:${b.pro_phone.replace(/[^+\d]/g, '')}`}><Phone size={12} /> {b.pro_phone}</a></> : null}</p>}
+          {b.status === 'completed' && b.paid_method && <p><Check size={14} /> Paid by {b.paid_method === 'upi' ? 'UPI' : 'cash'}</p>}
+          <div className="hs-bk-foot"><b>{money(b.price)}</b>{['requested', 'assigned'].includes(b.status) && <button onClick={() => cancel(b)}>Cancel</button>}</div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Main ---------- */
+export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
+  const [tab, setTab] = useState(intent && intent.tab ? intent.tab : 'services');
+  const [cats, setCats] = useState([]);
+  const [svcs, setSvcs] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [pro, setPro] = useState(null);
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const [c, s, st, p] = await Promise.all([
+      supabase.from('cs_categories').select('*').order('sort'),
+      supabase.from('cs_services').select('*').order('sort'),
+      supabase.from('cs_settings').select('*'),
+      supabase.from('cs_pros').select('*').eq('user_id', user.id).maybeSingle(),
+    ]);
+    setLoading(false);
+    const bad = [c, s, st, p].find((x) => x.error);
+    if (bad) return setErr(fail(bad.error));
+    setErr('');
+    setCats(c.data || []);
+    setSvcs(s.data || []);
+    setSettings(Object.fromEntries((st.data || []).map((r) => [r.key, r.value])));
+    setPro(p.data || null);
+  }, [user.id]);
+  useEffect(() => { load(); }, [load]);
+
+  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ['work', pro && pro.status === 'approved' ? 'My Work' : 'Join Team'], ...(isAdmin ? [['manage', 'Manage']] : [])], [pro, isAdmin]);
+
+  return (
+    <div className="dk hs cs">
+      <section className="dk-hero">
+        <div>
+          <h1>Connections Services</h1>
+          <p>Beauty &amp; home services, delivered by our own team</p>
+        </div>
+        <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
+          <circle cx="76" cy="56" r="44" fill="#8b5cf6" />
+          <path d="M50 70c0-22 52-22 52 0z" fill="#c4b5fd" /><circle cx="76" cy="40" r="14" fill="#ede4ff" />
+          <path d="M30 24l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#ddd0ff" /><circle cx="122" cy="28" r="9" fill="#fbbf24" /><path d="M118 28l3 3 6-6" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </svg>
+      </section>
+
+      <div className="cs-tabs" role="tablist">
+        {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+      </div>
+
+      {err && <p className="msg error">{err}</p>}
+      {loading && !err && <p className="d-sub">Loading…</p>}
+      {!loading && !err && tab === 'services' && <ServicesTab cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
+      {!loading && !err && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
+      {!loading && !err && tab === 'work' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
+      {!loading && !err && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
+    </div>
+  );
+}
