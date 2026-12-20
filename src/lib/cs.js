@@ -1,6 +1,6 @@
 import { setupError } from './util';
 
-export const fail = (e) => setupError(e, 'Connections Services', 'phase22_connections_services.sql');
+export const fail = (e) => setupError(e, 'Home Services', 'phase22_connections_services.sql');
 export const SLOTS = [['morning', 'Morning', '8 AM – 12 PM'], ['afternoon', 'Afternoon', '12 – 4 PM'], ['evening', 'Evening', '4 – 8 PM']];
 export const SLOT_TEXT = Object.fromEntries(SLOTS.map(([id, l, t]) => [id, `${l} (${t})`]));
 export const STATUS_TEXT = { requested: 'Finding a professional', assigned: 'Professional assigned', completed: 'Completed', cancelled: 'Cancelled' };
