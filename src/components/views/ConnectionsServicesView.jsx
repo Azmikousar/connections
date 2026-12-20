@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ArrowRight, ArrowLeft, X, Scissors, Sparkles, Hand, Star, Heart, Droplets, Home, Bug, Paintbrush, Wrench,
-  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Clock,
+  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
-import CsManage from './CsManage.jsx';
+import CsManage, { SvcRow, ImgBtn } from './CsManage.jsx';
 
 const ICONS = { hair: Scissors, makeup: Sparkles, mehndi: Hand, 'nail-art': Star, facial: Heart, spa: Droplets, 'home-help': Home, 'cleaning-pest': Bug, 'deep-clean': Sparkles, painting: Paintbrush, repairs: Wrench };
 
@@ -71,26 +71,57 @@ function ServiceSheet({ svc, cat, name, onClose, onBooked }) {
   );
 }
 
+/* ---------- Admin: edit a service or category image right here ---------- */
+function AdminEdit({ svc, cat, userId, reload, onClose, onToast }) {
+  const [err, setErr] = useState('');
+  const [img, setImg] = useState(cat ? cat.image_url : null);
+  const saveCat = async (patch) => {
+    const { error } = await supabase.from('cs_categories').update(patch).eq('id', cat.id);
+    if (error) setErr(fail(error)); else { onToast('Saved'); reload(); }
+  };
+  return (
+    <div className="d-overlay center" onClick={onClose}>
+      <div className="d-sheet cs-sheet" onClick={(e) => e.stopPropagation()}>
+        <button className="cs-x" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        <h3 className="cs-title">{svc ? `Edit ${svc.name}` : `Edit ${cat.name}`}</h3>
+        {err && <p className="msg error">{err}</p>}
+        {svc ? (
+          <SvcRow s={svc} userId={userId} reload={reload} onError={setErr} onToast={onToast} onSaved={onClose} />
+        ) : (
+          <div className="cs-svcrow">
+            <ImgBtn userId={userId} kind="cs" url={img} onUrl={(u) => { setImg(u); saveCat({ image_url: u }); }} onError={setErr} />
+            <label className="check"><input type="checkbox" checked={cat.active} onChange={(e) => saveCat({ active: e.target.checked })} /> <span>Visible to customers</span></label>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Services tab ---------- */
-function ServicesTab({ cats, svcs, settings, isAdmin, name, onToast, goBookings }) {
+function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBookings, reload }) {
   const [q, setQ] = useState('');
   const [catId, setCatId] = useState(null);
   const [allPop, setAllPop] = useState(false);
   const [open, setOpen] = useState(null);
+  const [edit, setEdit] = useState(null);
   const catsRef = useRef(null);
   const catOf = (id) => cats.find((c) => c.id === id);
-  const live = svcs.filter((s) => s.active);
+  const live = isAdmin ? svcs : svcs.filter((s) => s.active);
   const popular = live.filter((s) => s.popular);
   const term = q.trim().toLowerCase();
   const shown = term ? live.filter((s) => s.name.toLowerCase().includes(term) || catOf(s.category_id)?.name.toLowerCase().includes(term)) : catId ? live.filter((s) => s.category_id === catId) : null;
   const banner = settings.banner_image;
 
   const Card = ({ s }) => (
-    <button className="cs-card" onClick={() => setOpen(s)}>
-      <Pic url={s.image_url || catOf(s.category_id)?.image_url} slug={catOf(s.category_id)?.slug} />
-      <b>{s.name}</b>
-      <small>{s.price != null ? <>{money(s.price)}{s.duration_min ? ` · ${dur(s.duration_min)}` : ''}</> : 'Price coming soon'}</small>
-    </button>
+    <div className={`cs-cardwrap ${s.active ? '' : 'dim'}`}>
+      <button className="cs-card" onClick={() => setOpen(s)}>
+        <Pic url={s.image_url || catOf(s.category_id)?.image_url} slug={catOf(s.category_id)?.slug} />
+        <b>{s.name}</b>
+        <small>{s.price != null ? <>{money(s.price)}{s.duration_min ? ` · ${dur(s.duration_min)}` : ''}</> : 'Price coming soon'}{s.active ? '' : ' · Hidden'}</small>
+      </button>
+      {isAdmin && <button className="cs-edit" onClick={() => setEdit({ svc: s })} aria-label={`Edit ${s.name}`}><Pencil size={14} /></button>}
+    </div>
   );
 
   return (
@@ -108,10 +139,13 @@ function ServicesTab({ cats, svcs, settings, isAdmin, name, onToast, goBookings 
 
       {!term && (
         <div className="cs-cats" ref={catsRef}>
-          {cats.filter((c) => c.active).map((c) => (
-            <button key={c.id} className={catId === c.id ? 'on' : ''} onClick={() => setCatId(catId === c.id ? null : c.id)}>
-              <Pic url={c.image_url} slug={c.slug} /><span>{c.name}</span>
-            </button>
+          {cats.filter((c) => isAdmin || c.active).map((c) => (
+            <div className={`cs-catwrap ${c.active ? '' : 'dim'}`} key={c.id}>
+              <button className={catId === c.id ? 'on' : ''} onClick={() => setCatId(catId === c.id ? null : c.id)}>
+                <Pic url={c.image_url} slug={c.slug} /><span>{c.name}</span>
+              </button>
+              {isAdmin && <button className="cs-edit" onClick={() => setEdit({ cat: c })} aria-label={`Edit ${c.name}`}><Pencil size={13} /></button>}
+            </div>
           ))}
         </div>
       )}
@@ -130,11 +164,12 @@ function ServicesTab({ cats, svcs, settings, isAdmin, name, onToast, goBookings 
               <div className={allPop ? 'cs-grid' : 'cs-row'}>{popular.map((s) => <Card key={s.id} s={s} />)}</div>
             </>
           )}
-          {popular.length === 0 && isAdmin && <p className="d-note">Admin: open Manage → Catalogue to add prices and images, and mark services as Popular.</p>}
+          {popular.length === 0 && isAdmin && <p className="d-note">Admin: tap the pencil on any service to set its price, image and description, or mark it Popular.</p>}
           {live.every((s) => s.price == null) && !isAdmin && <p className="d-note">Prices are being added. Services become bookable as soon as they have a price.</p>}
         </>
       )}
 
+      {edit && <AdminEdit svc={edit.svc} cat={edit.cat} userId={user.id} reload={reload} onClose={() => setEdit(null)} onToast={onToast} />}
       {open && <ServiceSheet svc={open} cat={catOf(open.category_id)} name={name} onClose={() => setOpen(null)} onBooked={() => { setOpen(null); onToast('Booking requested'); goBookings(); }} />}
     </div>
   );
@@ -207,7 +242,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
     <div className="dk hs cs">
       <section className="dk-hero">
         <div>
-          <h1>Connections Services</h1>
+          <h1>Home Services</h1>
           <p>Beauty &amp; home services, delivered by our own team</p>
         </div>
         <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
@@ -223,7 +258,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
 
       {err && <p className="msg error">{err}</p>}
       {loading && !err && <p className="d-sub">Loading…</p>}
-      {!loading && !err && tab === 'services' && <ServicesTab cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
+      {!loading && !err && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
       {!loading && !err && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
       {!loading && !err && tab === 'work' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
       {!loading && !err && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
