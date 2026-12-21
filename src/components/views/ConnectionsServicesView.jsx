@@ -112,6 +112,7 @@ function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBoo
   const term = q.trim().toLowerCase();
   const shown = term ? live.filter((s) => s.name.toLowerCase().includes(term) || catOf(s.category_id)?.name.toLowerCase().includes(term)) : catId ? live.filter((s) => s.category_id === catId) : null;
   const banner = settings.banner_image;
+  const collage = cats.filter((c) => c.active && c.image_url).slice(0, 3).map((c) => c.image_url);
 
   const Card = ({ s }) => (
     <div className={`cs-cardwrap ${s.active ? '' : 'dim'}`}>
@@ -129,7 +130,8 @@ function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBoo
       <label className="hs-search"><Search size={19} /><input placeholder="Search for a service" value={q} onChange={(e) => setQ(e.target.value)} /></label>
 
       {!term && (
-        <section className="cs-banner" style={banner ? { backgroundImage: `linear-gradient(90deg, rgba(42,11,94,0.88) 30%, rgba(42,11,94,0.15)), url(${banner})` } : undefined}>
+        <section className={`cs-banner ${banner ? 'has-img' : ''}`} style={banner ? { backgroundImage: `linear-gradient(90deg, rgba(20,8,48,0.9) 35%, rgba(20,8,48,0.1)), url(${banner})` } : undefined}>
+          {!banner && collage.length > 0 && <div className="cs-collage">{collage.map((u, i) => <img key={i} src={u} alt="" />)}</div>}
           <h2>{settings.banner_title || 'Beauty & home services at your doorstep'}</h2>
           <p>{settings.banner_sub || 'Book a professional from Connections'}</p>
           <ul><li><Check size={14} /> Book in minutes</li><li><Check size={14} /> At your home</li><li><Check size={14} /> Pay after the service</li></ul>
