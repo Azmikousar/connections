@@ -2503,3 +2503,18 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .cs-edit { position: absolute; top: 6px; right: 6px; z-index: 2; width: 28px; height: 28px; border: none; border-radius: 50%; background: #fff; color: #5b21b6; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(40,20,90,0.25); cursor: pointer; }
 .dim { opacity: 0.55; }
 .cs-cats .cs-catwrap > button.cs-edit { width: 26px; height: 26px; top: 4px; right: 4px; display: grid; padding: 0; background: #fff; }
+
+/* Home Services: layout + image banner fixes */
+.cs-cardwrap .cs-card { width: 100%; height: 100%; box-sizing: border-box; }
+.cs-grid { align-items: stretch; }
+.cs-grid .cs-cardwrap { width: auto; }
+.cs-edit { top: 12px; right: 12px; }
+.cs-banner { position: relative; overflow: hidden; min-height: 190px; align-content: center; background: #1b0a3d; background-size: cover; background-position: center; }
+.cs-banner > * { position: relative; z-index: 2; }
+.cs-banner h2 { max-width: 62%; }
+.cs-banner p, .cs-banner ul { max-width: 62%; }
+.cs-banner .cs-collage { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 46%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; }
+.cs-banner .cs-collage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-banner .cs-collage img:first-child { grid-row: 1 / 3; }
+.cs-banner:not(.has-img)::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #1b0a3d 52%, rgba(27,10,61,0.35) 78%, rgba(27,10,61,0.05)); }
+.cs-banner.has-img::after { display: none; }
