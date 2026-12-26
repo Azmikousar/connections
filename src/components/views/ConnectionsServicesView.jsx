@@ -247,7 +247,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   }, [user.id]);
   useEffect(() => { load(); }, [load]);
 
-  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ['work', pro && pro.status === 'approved' ? 'My Work' : 'Join Team'], ...(isAdmin ? [['manage', 'Manage']] : [])], [pro, isAdmin]);
+  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ...(isAdmin && !(pro && pro.status === 'approved') ? [] : [['work', pro && pro.status === 'approved' ? 'My Work' : 'Join Team']]), ...(isAdmin ? [['manage', 'Manage']] : [])], [pro, isAdmin]);
 
   return (
     <div className="dk hs cs">

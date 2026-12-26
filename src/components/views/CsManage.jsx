@@ -155,11 +155,6 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
     const { error } = await supabase.from('cs_pros').update({ status }).eq('id', p.id);
     if (error) setErr(fail(error)); else { onToast(`Marked ${status}`); load(); }
   };
-  const assign = async (b, proId) => {
-    if (!proId) return;
-    const { error } = await supabase.rpc('cs_assign', { p_id: b.id, p_pro: proId });
-    if (error) setErr(fail(error)); else { onToast('Assigned'); load(); }
-  };
   const cancel = async (b) => {
     if (!window.confirm('Cancel this booking?')) return;
     const { error } = await supabase.rpc('cs_cancel', { p_id: b.id });
@@ -168,7 +163,6 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
 
   const pending = pros.filter((p) => p.status === 'pending');
   const team = pros.filter((p) => ['approved', 'suspended'].includes(p.status));
-  const approved = pros.filter((p) => p.status === 'approved');
 
   return (
     <div className="hs-page">
@@ -230,10 +224,6 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
                 <b>{money(b.price)}</b>
                 {['requested', 'assigned'].includes(b.status) && (
                   <span className="hs-acts">
-                    <select defaultValue="" onChange={(e) => assign(b, e.target.value)} aria-label="Assign">
-                      <option value="">{b.pro_id ? 'Reassign…' : 'Assign…'}</option>
-                      {approved.filter((p) => (p.category_ids || []).includes(b.category_id)).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                    </select>
                     <button onClick={() => cancel(b)}>Cancel</button>
                   </span>
                 )}
