@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, MapPin, CalendarDays, Phone, Check, Wallet, Clock, Hourglass } from 'lucide-react';
+import { Briefcase, MapPin, CalendarDays, Phone, Clock, Hourglass } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
-import { fail, SLOT_TEXT, dayText } from '../../lib/cs';
+import { fail, SLOT_TEXT, dayText, STEPS, stepOf, pctText } from '../../lib/cs';
+import { EarningsTab, PayoutsTab, Breakdown, Track } from './CsEarnings';
 
 /* ---------- Application form ---------- */
 function Apply({ user, name, cats, onChanged, onToast }) {
@@ -28,7 +29,7 @@ function Apply({ user, name, cats, onChanged, onToast }) {
     <div className="hs-page">
       <section className="cs-join">
         <Briefcase size={26} />
-        <div><b>Work with Connections</b><p>Join our team, serve customers at their homes and earn a monthly salary from Connections. Apply below. Our team will review your application.</p></div>
+        <div><b>Work with Connections</b><p>Join our team, serve customers at their homes and earn a share of every job you complete. Apply below. Our team will review your application.</p></div>
       </section>
       <form className="hs-form" onSubmit={submit}>
         <label className="d-field"><span>Full name</span><input value={f.full_name} onChange={set('full_name')} required maxLength={80} /></label>
@@ -53,22 +54,22 @@ function Dash({ pro, onToast }) {
   const [sub, setSub] = useState('open');
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState(null);
-  const [pays, setPays] = useState([]);
+  const [earn, setEarn] = useState([]);
   const [err, setErr] = useState('');
   const [payFor, setPayFor] = useState(null);
 
   const load = useCallback(async () => {
-    const [o, m, p] = await Promise.all([
+    const [o, m, e] = await Promise.all([
       supabase.rpc('cs_open_jobs'),
       supabase.from('cs_bookings').select('*').eq('pro_id', pro.id).order('scheduled_date', { ascending: false }).limit(200),
-      supabase.from('cs_payouts').select('*').eq('pro_id', pro.id).order('paid_on', { ascending: false }),
+      supabase.from('cs_earnings').select('*').eq('pro_id', pro.id).order('created_at', { ascending: false }).limit(500),
     ]);
-    const bad = [o, m, p].find((x) => x.error);
+    const bad = [o, m, e].find((x) => x.error);
     if (bad) return setErr(fail(bad.error));
     setErr('');
     setOpen(o.data || []);
     setMine(m.data || []);
-    setPays(p.data || []);
+    setEarn(e.data || []);
   }, [pro.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -76,18 +77,16 @@ function Dash({ pro, onToast }) {
     const { error } = await supabase.rpc(fn, args);
     if (error) setErr(fail(error)); else { onToast(ok); load(); }
   };
-  const done = (b, method) => { setPayFor(null); run('cs_complete', { p_id: b.id, p_method: method }, 'Job completed'); };
+  const done = (b, method) => { setPayFor(null); run('cs_complete', { p_id: b.id, p_method: method }, 'Job marked completed'); };
 
-  const active = (mine || []).filter((b) => b.status === 'assigned');
-  const finished = (mine || []).filter((b) => b.status === 'completed');
-  const collected = finished.reduce((s, b) => s + Number(b.price), 0);
-  const paid = pays.reduce((s, x) => s + Number(x.amount), 0);
+  const eMap = Object.fromEntries(earn.map((x) => [x.booking_id, x]));
+  const active = (mine || []).filter((b) => ['assigned', 'in_progress'].includes(b.status));
 
   return (
     <div className="hs-page">
       {err && <p className="msg error">{err}</p>}
-      <div className="cs-sub">
-        {[['open', `Open jobs${open ? ` (${open.length})` : ''}`], ['mine', `My jobs${active.length ? ` (${active.length})` : ''}`], ['pay', 'Earnings']].map(([id, label]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{label}</button>)}
+      <div className="cs-sub four">
+        {[['open', `Open${open && open.length ? ` (${open.length})` : ''}`], ['mine', `My jobs${active.length ? ` (${active.length})` : ''}`], ['pay', 'Earnings'], ['hist', 'Payouts']].map(([id, label]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{label}</button>)}
       </div>
 
       {sub === 'open' && (
@@ -95,9 +94,17 @@ function Dash({ pro, onToast }) {
           {open && open.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>No open jobs for your skills right now. New requests appear here.</p></div>}
           {(open || []).map((j) => (
             <article className="hs-bk" key={j.id}>
-              <div className="hs-bk-top"><b>{j.service_name}</b><b className="hs-price">{money(j.price)}</b></div>
+              <div className="hs-bk-top"><b>{j.service_name}</b><span className="hs-st">{STEPS[0]}</span></div>
               <p><CalendarDays size={14} /> {dayText(j.scheduled_date)} · {SLOT_TEXT[j.slot]}</p>
               <p><MapPin size={14} /> {j.city}</p>
+              <table className="cs-brk">
+                <tbody>
+                  <tr><td>Customer service price</td><td>{money(j.price)}</td></tr>
+                  <tr><td>Connections commission ({pctText(j.commission_pct)})</td><td className="neg">-{money(j.commission_amount)}</td></tr>
+                  <tr className="tot"><td>Your estimated earnings ({pctText(100 - Number(j.commission_pct))})</td><td>{money(j.pro_amount)}</td></tr>
+                </tbody>
+              </table>
+              <p className="cs-willearn">You will earn approximately {money(j.pro_amount)} from this booking.</p>
               <div className="hs-bk-foot"><small>Customer details are shown after you accept.</small><span className="hs-acts"><button className="solid" onClick={() => run('cs_claim', { p_id: j.id }, 'Job accepted')}>Accept job</button></span></div>
             </article>
           ))}
@@ -107,47 +114,40 @@ function Dash({ pro, onToast }) {
       {sub === 'mine' && (
         <div className="hs-list">
           {mine && mine.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>You have no jobs yet. Accept one from Open jobs.</p></div>}
-          {(mine || []).filter((b) => b.status !== 'cancelled').map((b) => (
-            <article className="hs-bk" key={b.id}>
-              <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st ${b.status === 'completed' ? 's-completed' : 's-accepted'}`}>{b.status === 'completed' ? 'Completed' : 'To do'}</span></div>
-              <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
-              <p><MapPin size={14} /> {b.address}, {b.city}</p>
-              <p><Phone size={14} /> {b.customer_name} · <a href={`tel:${b.customer_phone.replace(/[^+\d]/g, '')}`}>{b.customer_phone}</a></p>
-              {b.notes && <p className="hs-note">“{b.notes}”</p>}
-              <div className="hs-bk-foot">
-                <b>Collect {money(b.price)}</b>
-                {b.status === 'assigned' && (
-                  <span className="hs-acts">
-                    <button className="solid" onClick={() => setPayFor(payFor === b.id ? null : b.id)}>Mark completed</button>
-                    <button onClick={() => window.confirm('Give this job back?') && run('cs_release', { p_id: b.id }, 'Job released')}>Release</button>
-                  </span>
+          {(mine || []).filter((b) => b.status !== 'cancelled').map((b) => {
+            const e = eMap[b.id];
+            const step = stepOf(b, e);
+            return (
+              <article className="hs-bk" key={b.id}>
+                <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st ${step >= 3 ? 's-completed' : 's-accepted'}`}>{STEPS[step]}</span></div>
+                <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
+                <p><MapPin size={14} /> {b.address}, {b.city}</p>
+                <p><Phone size={14} /> {b.customer_name} · <a href={`tel:${b.customer_phone.replace(/[^+\d]/g, '')}`}>{b.customer_phone}</a></p>
+                {b.notes && <p className="hs-note">“{b.notes}”</p>}
+                {e && <p className="cs-willearn small">Service price {money(e.price)} · You earn {money(e.pro_amount)} after {pctText(e.commission_pct)} Connections commission</p>}
+                {b.status === 'completed' && !b.verified_at && <p className="d-note">Waiting for the customer (or Connections) to confirm the service. Your earnings move forward once confirmed.</p>}
+                <div className="hs-bk-foot">
+                  <span />
+                  {['assigned', 'in_progress'].includes(b.status) && (
+                    <span className="hs-acts">
+                      {b.status === 'assigned' && <button className="solid" onClick={() => run('cs_start', { p_id: b.id }, 'Service started')}>Start service</button>}
+                      <button className={b.status === 'in_progress' ? 'solid' : ''} onClick={() => setPayFor(payFor === b.id ? null : b.id)}>Mark completed</button>
+                      {b.status === 'assigned' && <button onClick={() => window.confirm('Give this job back?') && run('cs_release', { p_id: b.id }, 'Job released')}>Release</button>}
+                    </span>
+                  )}
+                </div>
+                {payFor === b.id && (
+                  <div className="cs-paybox"><span>How did the customer pay?</span><div><button onClick={() => done(b, 'cash')}>Cash</button><button onClick={() => done(b, 'upi')}>UPI</button></div></div>
                 )}
-                {b.status === 'completed' && <small>Paid by {b.paid_method === 'upi' ? 'UPI' : 'cash'}</small>}
-              </div>
-              {payFor === b.id && (
-                <div className="cs-paybox"><span>How did the customer pay you?</span><div><button onClick={() => done(b, 'cash')}>Cash</button><button onClick={() => done(b, 'upi')}>UPI</button></div></div>
-              )}
-            </article>
-          ))}
+                {e && step >= 4 && <><Breakdown e={e} /><Track step={step} /></>}
+              </article>
+            );
+          })}
         </div>
       )}
 
-      {sub === 'pay' && (
-        <>
-          <div className="cs-earn">
-            <div><small>Monthly salary</small><b>{pro.monthly_salary != null ? money(pro.monthly_salary) : 'Not set yet'}</b></div>
-            <div><small>Salary received</small><b>{money(paid)}</b></div>
-            <div><small>Jobs completed</small><b>{finished.length}</b></div>
-            <div><small>Customer payments collected</small><b>{money(collected)}</b></div>
-          </div>
-          <p className="d-note">Your salary is fixed by Connections and paid to you by the company; each payment is recorded below. Money collected from customers belongs to Connections.</p>
-          <h3 className="hs-h3">Salary payments</h3>
-          <div className="hs-list">
-            {pays.length === 0 && <div className="d-empty"><Wallet size={22} /><p>No salary payments recorded yet.</p></div>}
-            {pays.map((x) => <div className="cs-payrow" key={x.id}><div><b>{x.period}</b><small>{new Date(`${x.paid_on}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{x.note ? ` · ${x.note}` : ''}</small></div><b>{money(x.amount)}</b></div>)}
-          </div>
-        </>
-      )}
+      {sub === 'pay' && <EarningsTab mine={mine} earn={earn} />}
+      {sub === 'hist' && <PayoutsTab earn={earn} />}
     </div>
   );
 }

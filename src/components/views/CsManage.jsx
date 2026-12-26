@@ -4,11 +4,10 @@ import { supabase } from '../../lib/supabase';
 import { uploadImage } from '../../lib/upload';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, dayText, STATUS_TEXT } from '../../lib/cs';
-
-const monthName = () => new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+import CsPayouts from './CsPayouts';
 
 /* small "change image" button that uploads straight away */
-function ImgBtn({ userId, kind, url, onUrl, onError }) {
+export function ImgBtn({ userId, kind, url, onUrl, onError }) {
   const [busy, setBusy] = useState(false);
   const pick = async (e) => {
     const f = e.target.files && e.target.files[0];
@@ -28,7 +27,7 @@ function ImgBtn({ userId, kind, url, onUrl, onError }) {
 }
 
 /* ---------- Catalogue ---------- */
-function SvcRow({ s, userId, reload, onError, onToast }) {
+export function SvcRow({ s, userId, reload, onError, onToast, onSaved }) {
   const [f, setF] = useState({ price: s.price ?? '', duration_min: s.duration_min ?? '', description: s.description || '', popular: s.popular, active: s.active, image_url: s.image_url || null });
   const [busy, setBusy] = useState(false);
   const dirty = String(f.price) !== String(s.price ?? '') || String(f.duration_min) !== String(s.duration_min ?? '') || f.description !== (s.description || '') || f.popular !== s.popular || f.active !== s.active || f.image_url !== (s.image_url || null);
@@ -39,7 +38,7 @@ function SvcRow({ s, userId, reload, onError, onToast }) {
       description: f.description.trim() || null, popular: f.popular, active: f.active, image_url: f.image_url,
     }).eq('id', s.id);
     setBusy(false);
-    if (error) onError(fail(error)); else { onToast('Saved'); reload(); }
+    if (error) onError(fail(error)); else { onToast('Saved'); reload(); if (onSaved) onSaved(); }
   };
   return (
     <div className="cs-svcrow">
@@ -119,62 +118,42 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
   const [sub, setSub] = useState('apps');
   const [pros, setPros] = useState([]);
   const [books, setBooks] = useState([]);
-  const [pays, setPays] = useState([]);
+  const [earn, setEarn] = useState([]);
   const [err, setErr] = useState('');
-  const [payFor, setPayFor] = useState(null);
-  const [pf, setPf] = useState({ amount: '', period: monthName(), note: '' });
-
+  
   const load = useCallback(async () => {
     const [p, b, y] = await Promise.all([
       supabase.from('cs_pros').select('*').order('created_at', { ascending: false }),
       supabase.from('cs_bookings').select('*').order('created_at', { ascending: false }).limit(300),
-      supabase.from('cs_payouts').select('*').order('paid_on', { ascending: false }).limit(500),
+      supabase.from('cs_earnings').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
     const bad = [p, b, y].find((x) => x.error);
     if (bad) return setErr(fail(bad.error));
     setErr('');
     setPros(p.data || []);
     setBooks(b.data || []);
-    setPays(y.data || []);
+    setEarn(y.data || []);
   }, []);
   useEffect(() => { load(); }, [load]);
 
   const catName = (id) => cats.find((c) => c.id === id)?.name;
   const stat = useMemo(() => {
     const m = {};
-    pros.forEach((p) => { m[p.id] = { jobs: 0, collected: 0, paid: 0 }; });
-    books.filter((b) => b.status === 'completed' && m[b.pro_id]).forEach((b) => { m[b.pro_id].jobs += 1; m[b.pro_id].collected += Number(b.price); });
-    pays.forEach((x) => { if (m[x.pro_id]) m[x.pro_id].paid += Number(x.amount); });
+    pros.forEach((p) => { m[p.id] = { jobs: 0, earned: 0, paid: 0, due: 0 }; });
+    const bk = Object.fromEntries(books.map((x) => [x.id, x]));
+    earn.forEach((e) => {
+      const b = bk[e.booking_id];
+      if (!m[e.pro_id] || !b || b.status !== 'completed') return;
+      m[e.pro_id].jobs += 1;
+      m[e.pro_id].earned += Number(e.pro_amount);
+      if (e.state === 'paid') m[e.pro_id].paid += Number(e.pro_amount); else m[e.pro_id].due += Number(e.pro_amount);
+    });
     return m;
-  }, [pros, books, pays]);
+  }, [pros, books, earn]);
 
   const review = async (p, status) => {
-    let salary = p.monthly_salary;
-    if (status === 'approved' && salary == null) {
-      const v = window.prompt('Monthly salary in ₹ (you can change it later)', '');
-      if (v === null) return;
-      salary = v.trim() === '' ? null : Number(v);
-      if (salary != null && !(salary >= 0)) return setErr('Enter a valid salary.');
-    }
-    const { error } = await supabase.from('cs_pros').update({ status, monthly_salary: salary }).eq('id', p.id);
+    const { error } = await supabase.from('cs_pros').update({ status }).eq('id', p.id);
     if (error) setErr(fail(error)); else { onToast(`Marked ${status}`); load(); }
-  };
-  const editSalary = async (p) => {
-    const v = window.prompt('Monthly salary in ₹', p.monthly_salary ?? '');
-    if (v === null) return;
-    const n = Number(v);
-    if (!(n >= 0)) return setErr('Enter a valid salary.');
-    const { error } = await supabase.from('cs_pros').update({ monthly_salary: n }).eq('id', p.id);
-    if (error) setErr(fail(error)); else load();
-  };
-  const pay = async (e, p) => {
-    e.preventDefault();
-    const { error } = await supabase.from('cs_payouts').insert({ pro_id: p.id, amount: Number(pf.amount), period: pf.period.trim(), note: pf.note.trim() || null });
-    if (error) return setErr(fail(error));
-    onToast('Salary payment recorded');
-    setPayFor(null);
-    setPf({ amount: '', period: monthName(), note: '' });
-    load();
   };
   const assign = async (b, proId) => {
     if (!proId) return;
@@ -194,8 +173,8 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
   return (
     <div className="hs-page">
       {err && <p className="msg error">{err}</p>}
-      <div className="cs-sub four">
-        {[['apps', `Applications${pending.length ? ` (${pending.length})` : ''}`], ['team', 'Team'], ['books', 'Bookings'], ['cat', 'Catalogue']].map(([id, l]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{l}</button>)}
+      <div className="cs-sub five">
+        {[['apps', `Applications${pending.length ? ` (${pending.length})` : ''}`], ['team', 'Team'], ['books', 'Bookings'], ['pay', 'Payouts'], ['cat', 'Catalogue']].map(([id, l]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{l}</button>)}
       </div>
 
       {sub === 'apps' && (
@@ -217,34 +196,21 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
         <div className="hs-list">
           {team.length === 0 && <div className="d-empty"><UserRound size={22} /><p>No team members yet. Approve an application first.</p></div>}
           {team.map((p) => {
-            const st = stat[p.id] || { jobs: 0, collected: 0, paid: 0 };
+            const st = stat[p.id] || { jobs: 0, earned: 0, paid: 0, due: 0 };
             return (
               <article className="hs-bk" key={p.id}>
                 <div className="hs-bk-top"><b>{p.full_name}</b><span className={`hs-st ${p.status === 'approved' ? 's-accepted' : 's-cancelled'}`}>{p.status}</span></div>
                 <p>{p.phone} · {p.city}</p>
                 <p>{(p.category_ids || []).map(catName).filter(Boolean).join(', ')}</p>
                 <div className="cs-earn small">
-                  <div><small>Salary / month</small><b>{p.monthly_salary != null ? money(p.monthly_salary) : 'Not set'}</b></div>
-                  <div><small>Salary paid</small><b>{money(st.paid)}</b></div>
-                  <div><small>Jobs done</small><b>{st.jobs}</b></div>
-                  <div><small>Collected from customers</small><b>{money(st.collected)}</b></div>
+                  <div><small>Jobs completed</small><b>{st.jobs}</b></div>
+                  <div><small>Total earned</small><b>{money(st.earned)}</b></div>
+                  <div><small>Paid out</small><b>{money(st.paid)}</b></div>
+                  <div><small>Still to pay</small><b>{money(st.due)}</b></div>
                 </div>
                 <div className="hs-acts left">
-                  <button className="solid" onClick={() => { setPayFor(payFor === p.id ? null : p.id); setPf({ amount: p.monthly_salary ?? '', period: monthName(), note: '' }); }}>Record salary</button>
-                  <button onClick={() => editSalary(p)}>Edit salary</button>
                   <button onClick={() => review(p, p.status === 'approved' ? 'suspended' : 'approved')}>{p.status === 'approved' ? 'Suspend' : 'Reactivate'}</button>
                 </div>
-                {payFor === p.id && (
-                  <form className="cs-paybox form" onSubmit={(e) => pay(e, p)}>
-                    <div className="hs-two">
-                      <label className="d-field"><span>Amount (₹)</span><input type="number" min="1" value={pf.amount} onChange={(e) => setPf({ ...pf, amount: e.target.value })} required /></label>
-                      <label className="d-field"><span>For</span><input value={pf.period} onChange={(e) => setPf({ ...pf, period: e.target.value })} required /></label>
-                    </div>
-                    <label className="d-field"><span>Note (optional)</span><input value={pf.note} onChange={(e) => setPf({ ...pf, note: e.target.value })} placeholder="e.g. paid by bank transfer" /></label>
-                    <button className="btn btn-primary">Save payment record</button>
-                    <small>This only records a payment you have already made. Connections does not move money.</small>
-                  </form>
-                )}
               </article>
             );
           })}
@@ -256,7 +222,7 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
           {books.length === 0 && <div className="d-empty"><UserRound size={22} /><p>No bookings yet.</p></div>}
           {books.map((b) => (
             <article className="hs-bk" key={b.id}>
-              <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st s-${b.status === 'assigned' ? 'accepted' : b.status === 'requested' ? '' : b.status}`}>{STATUS_TEXT[b.status]}</span></div>
+              <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st s-${['assigned', 'in_progress'].includes(b.status) ? 'accepted' : b.status === 'requested' ? '' : b.status}`}>{STATUS_TEXT[b.status]}</span></div>
               <p>{b.customer_name} · {b.customer_phone}</p>
               <p>{dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]} · {b.address}, {b.city}</p>
               {b.pro_name && <p>Professional: {b.pro_name}</p>}
@@ -276,6 +242,8 @@ export default function CsManage({ user, cats, svcs, settings, reload, onToast }
           ))}
         </div>
       )}
+
+      {sub === 'pay' && <CsPayouts books={books} earn={earn} pros={pros} reload={load} setErr={setErr} onToast={onToast} />}
 
       {sub === 'cat' && <Catalogue user={user} cats={cats} svcs={svcs} settings={settings} reload={reload} onToast={onToast} />}
     </div>
