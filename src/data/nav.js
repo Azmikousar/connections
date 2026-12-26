@@ -23,8 +23,7 @@ export const NAV = [
     planned: ['Create one or many business profiles', 'Logo, cover, hours and service areas', 'Several services under one business', 'Gallery, reviews and team members', 'Public page and QR code'] },
   { id: 'marketplace', label: 'Marketplace', icon: Store, group: 'Business', phase: 3, text: 'Buy and sell physical and digital products.',
     planned: ['Add products with images and variants', 'Stock, pricing and offers', 'Cart, checkout and payments', 'Orders, returns and invoices', 'Seller ratings and reviews'] },
-  { id: 'ccservices', label: 'Connections Services', icon: Sparkles, group: 'Business', phase: 1, text: 'Book beauty and home services from the Connections team, or join the team.' },
-  { id: 'homeservices', label: 'Home Services', icon: Wrench, group: 'Business', phase: 1, text: 'Book home services from businesses on Connections.' },
+  { id: 'ccservices', label: 'Home Services', icon: Sparkles, group: 'Business', phase: 1, text: 'Book beauty and home services from the Connections team, or join the team.' },
   { id: 'services', label: 'Services', icon: Wrench, group: 'Business', phase: 1, text: 'Offer and discover services of every kind.',
     planned: ['Service categories and subcategories', 'Packages and hourly or fixed pricing', 'Service areas and availability', 'Booking and quote requests', 'Provider verification'] },
   { id: 'leads', label: 'Leads', icon: Target, group: 'Business', phase: 5, text: 'Track customer enquiries and sales.',
@@ -56,7 +55,7 @@ export const NAV = [
 export const byId = Object.fromEntries(NAV.map((n) => [n.id, n]));
 
 // Items that open a real screen today
-export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'reels', 'notifications', 'marketplace', 'leads', 'analytics', 'jobs', 'events', 'learning', 'partnerships', 'wallet', 'referrals', 'membership', 'admin', 'ai', 'ccservices', 'homeservices']);
+export const LIVE = new Set(['home', 'explore', 'profile', 'settings', 'mybusiness', 'services', 'messages', 'network', 'feed', 'reels', 'notifications', 'marketplace', 'leads', 'analytics', 'jobs', 'events', 'learning', 'partnerships', 'wallet', 'referrals', 'membership', 'admin', 'ai', 'ccservices']);
 
 // "Create" sheet (centre button on mobile)
 export const CREATE_ACTIONS = [
