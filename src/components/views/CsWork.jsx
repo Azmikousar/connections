@@ -31,6 +31,9 @@ function Apply({ user, name, cats, onChanged, onToast }) {
         <Briefcase size={26} />
         <div><b>Work with Connections</b><p>Join our team, serve customers at their homes and earn a share of every job you complete. Apply below. Our team will review your application.</p></div>
       </section>
+      <ol className="cs-steps">
+        {[['Choose your work', 'Pick the services you can do'], ['Create your profile', 'Add your details & experience'], ['Get approved', 'Our team reviews your application'], ['Receive client requests', 'Accept jobs, serve clients and earn']].map(([t, d], i) => <li key={t}><i>{i + 1}</i><div><b>{t}</b><small>{d}</small></div></li>)}
+      </ol>
       <form className="hs-form" onSubmit={submit}>
         <label className="d-field"><span>Full name</span><input value={f.full_name} onChange={set('full_name')} required maxLength={80} /></label>
         <div className="hs-two">

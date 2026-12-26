@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ArrowRight, ArrowLeft, X, Scissors, Sparkles, Hand, Star, Heart, Droplets, Home, Bug, Paintbrush, Wrench,
-  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil,
+  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil, ShieldCheck, Zap, Users, Briefcase,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
@@ -219,9 +219,39 @@ function MyBookings({ user, onToast }) {
   );
 }
 
+/* ---------- Landing: choose Client or Professional ---------- */
+function Landing({ onPick }) {
+  const perks = [[ShieldCheck, 'Trusted & Verified Professionals'], [Zap, 'Fast & Reliable Service'], [Star, 'Quality Work Guaranteed'], [Users, 'Build Your Connections']];
+  return (
+    <div className="cs-land">
+      <section className="cs-land-hero">
+        <h1>Home Services</h1>
+        <p>Find <i>·</i> Request <i>·</i> Get It Done</p>
+      </section>
+      <div className="cs-who">
+        <button className="pro" onClick={() => onPick('pro')}>
+          <span className="top"><Briefcase size={20} /><b>Join as a Professional</b></span>
+          <span className="bot">Offer Your Services &amp; Grow Your Business</span>
+        </button>
+        <button className="client" onClick={() => onPick('client')}>
+          <span className="top"><Search size={20} /><b>Join as a Client</b></span>
+          <span className="bot">Find the Right Service with Ease</span>
+        </button>
+      </div>
+      <ul className="cs-perks">{perks.map(([Ic, t]) => <li key={t}><span><Ic size={18} /></span>{t}</li>)}</ul>
+      <p className="cs-land-foot">Your Trusted Home Service Partner<small>Anytime, Anywhere</small></p>
+    </div>
+  );
+}
+
+const MODE_KEY = 'cs_mode';
+const readMode = () => { try { const v = localStorage.getItem(MODE_KEY); return v === 'pro' || v === 'client' ? v : null; } catch { return null; } };
+
 /* ---------- Main ---------- */
 export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
-  const [tab, setTab] = useState(intent && intent.tab ? intent.tab : 'services');
+  const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' ? intent.tab : 'services');
+  const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : isAdmin ? 'client' : readMode()));
+  const setMode = (m) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
   const [cats, setCats] = useState([]);
   const [svcs, setSvcs] = useState([]);
   const [settings, setSettings] = useState({});
@@ -247,14 +277,20 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   }, [user.id]);
   useEffect(() => { load(); }, [load]);
 
-  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ...(isAdmin && !(pro && pro.status === 'approved') ? [] : [['work', pro && pro.status === 'approved' ? 'My Work' : 'Join Team']]), ...(isAdmin ? [['manage', 'Manage']] : [])], [pro, isAdmin]);
+  const isPro = !!(pro && pro.status === 'approved');
+  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ...(isAdmin ? [['manage', 'Manage']] : [])], [isAdmin]);
+  const showSwitch = !isAdmin || isPro;
+
+  if (!mode) {
+    return <div className="dk hs cs"><Landing onPick={setMode} /></div>;
+  }
 
   return (
     <div className="dk hs cs">
       <section className="dk-hero">
         <div>
-          <h1>Home Services</h1>
-          <p>Beauty &amp; home services, delivered by our own team</p>
+          <h1>{mode === 'pro' ? 'Professional / Worker' : 'Home Services'}</h1>
+          <p>{mode === 'pro' ? 'Join our team, get clients and earn' : 'Find trusted professionals near you'}</p>
         </div>
         <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
           <circle cx="76" cy="56" r="44" fill="#8b5cf6" />
@@ -263,16 +299,25 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
         </svg>
       </section>
 
-      <div className="cs-tabs" role="tablist">
-        {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
-      </div>
+      {showSwitch && (
+        <div className="cs-mode" role="tablist">
+          <button role="tab" aria-selected={mode === 'client'} className={mode === 'client' ? 'on' : ''} onClick={() => setMode('client')}>Client</button>
+          <button role="tab" aria-selected={mode === 'pro'} className={mode === 'pro' ? 'on' : ''} onClick={() => setMode('pro')}>Professional</button>
+        </div>
+      )}
+
+      {mode === 'client' && (
+        <div className="cs-tabs" role="tablist">
+          {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+        </div>
+      )}
 
       {err && <p className="msg error">{err}</p>}
       {loading && !err && <p className="d-sub">Loading…</p>}
-      {!loading && !err && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
-      {!loading && !err && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
-      {!loading && !err && tab === 'work' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
-      {!loading && !err && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
+      {!loading && !err && mode === 'client' && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
+      {!loading && !err && mode === 'client' && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
+      {!loading && !err && mode === 'pro' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
+      {!loading && !err && mode === 'client' && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
     </div>
   );
 }
