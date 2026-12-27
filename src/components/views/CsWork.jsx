@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, MapPin, CalendarDays, Phone, Clock, Hourglass } from 'lucide-react';
+import { Briefcase, MapPin, CalendarDays, Phone, Clock, Hourglass, BarChart3, Wallet, ClipboardList } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, dayText, STEPS, stepOf, pctText } from '../../lib/cs';
@@ -100,8 +100,11 @@ function Dash({ pro, onToast }) {
   return (
     <div className="hs-page">
       {err && <p className="msg error">{err}</p>}
-      <div className="cs-sub four">
-        {[['open', `Open${open && open.length ? ` (${open.length})` : ''}`], ['mine', `My jobs${active.length ? ` (${active.length})` : ''}`], ['pay', 'Earnings'], ['hist', 'Payouts']].map(([id, label]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{label}</button>)}
+      <h3 className="hs-h3">Manage Your Business</h3>
+      <div className="cs2-tiles">
+        {[['open', Briefcase, 'Open Jobs', open && open.length], ['mine', ClipboardList, 'My Jobs', active.length], ['pay', BarChart3, 'Earnings & Growth', 0], ['hist', Wallet, 'Payouts', 0]].map(([id, Ic, label, n]) => (
+          <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}><Ic size={22} />{n ? <i>{n}</i> : null}<span>{label}</span></button>
+        ))}
       </div>
 
       {sub === 'open' && (

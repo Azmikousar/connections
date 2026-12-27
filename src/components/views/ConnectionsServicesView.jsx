@@ -173,6 +173,8 @@ function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBoo
         </>
       )}
 
+      {!term && !catId && <div className="cs2-trust">{TRUST.map(([Ic, t]) => <div key={t}><Ic size={20} /><b>{t}</b></div>)}</div>}
+
       {edit && <AdminEdit svc={edit.svc} cat={edit.cat} userId={user.id} reload={reload} onClose={() => setEdit(null)} onToast={onToast} />}
       {open && <ServiceSheet svc={open} cat={catOf(open.category_id)} name={name} onClose={() => setOpen(null)} onBooked={() => { setOpen(null); onToast('Booking requested'); goBookings(); }} />}
     </div>
@@ -234,21 +236,35 @@ function MyBookings({ user, onToast }) {
   );
 }
 
-/* ---------- Landing: choose Client or Professional ---------- */
-function Landing({ onPick }) {
-  return (
-    <div className="cs-land2">
-      <header><h1>Home Services</h1><p>Find <i>·</i> Request <i>·</i> Get It Done</p></header>
-      <button className="cs-pickcard" onClick={() => onPick('client')} aria-label="For Clients: Find the Right Professional. Hire Now"><img src="/cs-client-v2.jpg" alt="" /></button>
-      <button className="cs-pickcard" onClick={() => onPick('pro')} aria-label="For Professionals: Showcase Your Skills and Get Hired. Start Earning"><img src="/cs-pro-v2.jpg" alt="" /></button>
-    </div>
+/* ---------- Hero art (pure SVG, no images) ---------- */
+function HeroArt({ mode }) {
+  return mode === 'pro' ? (
+    <svg className="cs2-art" viewBox="0 0 170 190" aria-hidden="true">
+      <circle cx="40" cy="50" r="22" fill="#d9c8ff" /><path d="M31 58l18-18m-4-6a9 9 0 0 1 11 11l-4 3-8-8z" stroke="#7c3aed" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M20 190c2-46 30-62 66-62s64 16 66 62z" fill="#6d28d9" /><path d="M72 128l14 22 14-22z" fill="#5b21b6" />
+      <rect x="72" y="104" width="28" height="30" rx="10" fill="#e8b48c" /><ellipse cx="86" cy="84" rx="30" ry="34" fill="#f1c29d" />
+      <path d="M54 80c0-30 14-44 32-44s32 14 32 44c-8-12-20-16-32-16s-24 4-32 16z" fill="#4c1d95" /><path d="M52 78h70c6 0 10 3 10 6H48c0-3 2-6 4-6z" fill="#5b21b6" />
+      <path d="M68 92c0 0 4 2 6 0m24 0c2 2 6 0 6 0" stroke="#2b1650" strokeWidth="3" strokeLinecap="round" fill="none" /><path d="M74 106c8 8 22 8 28 0" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" />
+    </svg>
+  ) : (
+    <svg className="cs2-art" viewBox="0 0 170 190" aria-hidden="true">
+      <path d="M118 28l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#c4b5fd" /><path d="M30 60l-12-6m14-8l-8-12m22 6l-2-12" stroke="#7c3aed" strokeWidth="5" strokeLinecap="round" />
+      <path d="M10 190c4-44 34-60 76-60s70 16 74 60z" fill="#7c3aed" />
+      <rect x="72" y="104" width="28" height="30" rx="10" fill="#e8b48c" />
+      <path d="M52 84c-8 40 6 64 34 64s42-24 34-64c-4-30-20-40-34-40s-30 10-34 40z" fill="#2b1650" />
+      <ellipse cx="86" cy="92" rx="26" ry="32" fill="#f4cfae" />
+      <path d="M58 82c4-30 18-38 30-38 16 0 28 12 28 36-8-12-20-18-30-18s-20 6-28 20z" fill="#2b1650" />
+      <path d="M72 92c0 0 4-3 8 0m14 0c4-3 8 0 8 0" stroke="#2b1650" strokeWidth="3" strokeLinecap="round" fill="none" /><path d="M76 110c6 8 18 8 24 0" stroke="#b4533a" strokeWidth="4" strokeLinecap="round" fill="none" />
+    </svg>
   );
 }
+
+const TRUST = [[ShieldCheck, 'Approved Professionals'], [Zap, 'Quick Booking'], [Star, 'Rated by Clients'], [Check, 'Pay After Service']];
 
 /* ---------- Main ---------- */
 export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
   const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' && !(isAdmin && intent.tab === 'bookings') ? intent.tab : 'services');
-  const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : isAdmin ? 'client' : null));
+  const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : 'client'));
   const setMode = (m) => setModeState(m);
   const [cats, setCats] = useState([]);
   const [svcs, setSvcs] = useState([]);
@@ -278,36 +294,49 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   const isPro = !!(pro && pro.status === 'approved');
   const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['bookings', 'My Bookings'], ['profile', 'My Profile']])], [isAdmin]);
   const showSwitch = !isAdmin || isPro;
-
-  if (!mode) {
-    return <div className="dk hs cs"><Landing onPick={setMode} /></div>;
-  }
+  const jump = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
-    <div className="dk hs cs">
-      <section className="dk-hero">
-        <div>
-          <h1>{mode === 'pro' ? 'Professional / Worker' : 'Home Services'}</h1>
-          <p>{mode === 'pro' ? 'Join our team, get clients and earn' : 'Find trusted professionals near you'}</p>
+    <div className="cs cs2 hs">
+      <section className={`cs2-hero ${mode}`}>
+        <div className="cs2-copy">
+          <span className="cs2-tag">{mode === 'pro' ? 'For Professionals' : 'For Clients'}</span>
+          <h1>{mode === 'pro' ? <>Showcase Your<br />Skills &amp; <em>Get Hired</em></> : <>Find the Right<br /><em>Professional</em></>}</h1>
+          <p>{mode === 'pro' ? 'Join our team, accept jobs and grow your business.' : 'Book trusted professionals for your home, at your doorstep.'}</p>
+          <button className="cs2-cta" onClick={() => jump('cs-main')}>{mode === 'pro' ? (isPro ? 'View My Work' : 'Join as Professional') : 'Book a Service'} <ArrowRight size={15} /></button>
         </div>
-        <svg viewBox="0 0 150 110" className="dk-art" aria-hidden="true">
-          <circle cx="76" cy="56" r="44" fill="#8b5cf6" />
-          <path d="M50 70c0-22 52-22 52 0z" fill="#c4b5fd" /><circle cx="76" cy="40" r="14" fill="#ede4ff" />
-          <path d="M30 24l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#ddd0ff" /><circle cx="122" cy="28" r="9" fill="#fbbf24" /><path d="M118 28l3 3 6-6" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </svg>
+        <HeroArt mode={mode} />
       </section>
 
-      {showSwitch && (
-        <div className="cs-mode" role="tablist">
-          <button role="tab" aria-selected={mode === 'client'} className={mode === 'client' ? 'on' : ''} onClick={() => setMode('client')}>Client</button>
-          <button role="tab" aria-selected={mode === 'pro'} className={mode === 'pro' ? 'on' : ''} onClick={() => setMode('pro')}>Professional</button>
+      {showSwitch ? (
+        <div className="cs2-switch" role="tablist">
+          <button role="tab" aria-selected={mode === 'client'} className={mode === 'client' ? 'on' : ''} onClick={() => setMode('client')}><Users size={16} /> Clients</button>
+          <button role="tab" aria-selected={mode === 'pro'} className={mode === 'pro' ? 'on' : ''} onClick={() => setMode('pro')}><Briefcase size={16} /> Professionals</button>
         </div>
-      )}
+      ) : <div className="cs2-gap" />}
 
+      <div id="cs-main" />
       {mode === 'client' && (
         <div className="cs-tabs" role="tablist">
           {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
         </div>
+      )}
+
+      {mode === 'pro' && !isPro && (
+        <section className="cs2-why">
+          <div>
+            <h2>Why Join Connections?</h2>
+            <ul>{['Get client requests near you', 'Showcase your skills and services', 'Manage your bookings easily', 'Grow your business and earnings'].map((t) => <li key={t}><Check size={16} /> {t}</li>)}</ul>
+          </div>
+          <div className="cs2-bars" aria-hidden="true"><i style={{ height: '28%' }} /><i style={{ height: '48%' }} /><i style={{ height: '68%' }} /><i style={{ height: '92%' }} /></div>
+        </section>
+      )}
+      {mode === 'pro' && !pro && (
+        <section className="cs2-earn">
+          <Zap size={26} />
+          <div><b>Start Earning Today</b><small>Apply below. Our team reviews every application.</small></div>
+          <button onClick={() => jump('cs-work')}>Get Started <ArrowRight size={14} /></button>
+        </section>
       )}
 
       {err && <p className="msg error">{err}</p>}
@@ -315,7 +344,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
       {!loading && !err && mode === 'client' && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
       {!loading && !err && mode === 'client' && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
       {!loading && !err && mode === 'client' && tab === 'profile' && !isAdmin && <CsClientProfile user={user} name={name} onToast={onToast} />}
-      {!loading && !err && mode === 'pro' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
+      {!loading && !err && mode === 'pro' && <div id="cs-work"><CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} /></div>}
       {!loading && !err && mode === 'client' && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
     </div>
   );
