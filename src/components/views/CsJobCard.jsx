@@ -4,13 +4,13 @@ import Avatar from '../Avatar';
 import { SLOTS, today } from '../../lib/cs';
 
 /* One card design for "My Jobs" (professional) and "My Bookings" (client) */
-export function JobCard({ avatar, name, tone = 'pending', status, lines, service, price, when, phone, actions, details, extra }) {
+export function JobCard({ icon, avatar, name, tone = 'pending', status, lines, service, price, when, phone, actions, details, extra }) {
   const [open, setOpen] = useState(false);
   return (
     <article className="cs-job">
       <div className="cs-job-top">
-        <Avatar url={avatar} name={name || '?'} />
-        <div className="cs-job-who"><b>{name}</b>{lines}</div>
+        {icon ? <span className="cs-job-ic">{icon}</span> : <Avatar url={avatar} name={name || '?'} />}
+        <div className={`cs-job-who ${icon ? 'plain' : ''}`}><b>{name}</b>{lines}</div>
         <span className={`cs-pill ${tone}`}>{status}</span>
       </div>
       <div className="cs-job-svc"><b>{service}</b>{price ? <b className="p">{price}</b> : null}</div>

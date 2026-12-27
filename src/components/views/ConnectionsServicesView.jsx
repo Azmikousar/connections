@@ -213,6 +213,7 @@ function MyBookings({ user, onToast }) {
     const { error } = await supabase.rpc('cs_verify', { p_id: b.id });
     if (error) setErr(fail(error)); else { onToast('Thanks for confirming'); load(); }
   };
+  const PILL = { requested: 'Requested', assigned: 'Assigned', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled' };
   const TONE = { requested: 'pending', assigned: 'pending', in_progress: 'pending', completed: 'done', cancelled: 'cancel' };
   return (
     <div className="hs-list">
@@ -224,9 +225,11 @@ function MyBookings({ user, onToast }) {
         const hasPro = b.pro_name && b.status !== 'cancelled';
         return (
           <JobCard key={b.id}
-            name={hasPro ? b.pro_name : 'Finding a professional…'}
-            tone={TONE[b.status]} status={b.status === 'completed' && !b.verified_at ? 'Please confirm' : STATUS_TEXT[b.status]}
+            icon={hasPro ? null : <Search size={22} />}
+            name={hasPro ? b.pro_name : b.status === 'cancelled' ? 'Booking cancelled' : 'Waiting for a professional'}
+            tone={TONE[b.status]} status={b.status === 'completed' && !b.verified_at ? 'Please confirm' : PILL[b.status]}
             lines={<>
+              {!hasPro && b.status !== 'cancelled' && <small>A professional will accept your request soon</small>}
               {hasPro && <small>{rt ? <><Stars value={rt.rating_avg} size={13} /> {rt.rating_avg} ({rt.rating_count} {rt.rating_count === 1 ? 'review' : 'reviews'})</> : 'Your professional'}</small>}
               <small><MapPin size={12} /> {b.city}</small>
             </>}
