@@ -2574,3 +2574,17 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .cs-rate-stars { display: flex; gap: 4px; } .cs-rate-stars button { border: none; background: none; padding: 2px; cursor: pointer; }
 .cs-rate textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1.5px solid #e3d6fb; border-radius: 12px; font: inherit; font-size: 13px; resize: none; }
 .cs-rate .hs-acts-solid { justify-self: start; }
+
+/* Home Services landing (image cards) + client profile */
+.cs-land2 { display: grid; gap: 14px; padding: 4px 2px 12px; }
+.cs-land2 header { text-align: center; padding: 6px 0 2px; }
+.cs-land2 h1 { margin: 0; font-size: 22px; font-weight: 900; color: #1f0b4a; }
+.cs-land2 header p { margin: 3px 0 0; font-size: 12.5px; font-weight: 700; font-style: italic; color: #5b21b6; } .cs-land2 header i { font-style: normal; margin: 0 4px; }
+.cs-pickcard { display: block; width: 100%; padding: 0; border: none; border-radius: 26px; overflow: hidden; background: #f3ebff; cursor: pointer; box-shadow: 0 12px 28px rgba(91,33,182,0.2); -webkit-tap-highlight-color: transparent; }
+.cs-pickcard img { display: block; width: 100%; height: auto; }
+.cs-pickcard:active { transform: scale(0.99); }
+.cs-client-bio { margin: 0; font-size: 12px; color: #3a2b66; } .cs-client-meta { display: block; font-size: 11.5px; color: #5b5075; }
+.cs-cp-head { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; background: #fff; border: 1px solid #efe8ff; box-shadow: 0 8px 20px rgba(109,40,217,0.07); }
+.cs-cp-head > div { display: grid; gap: 2px; } .cs-cp-head b { font-size: 16px; color: #1f0b4a; } .cs-cp-head small { font-size: 12px; color: #5b5075; display: flex; align-items: center; gap: 4px; }
+.cs-cp-photo { position: relative; flex: none; cursor: pointer; }
+.cs-cp-photo > span { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: #6d28d9; color: #fff; display: grid; place-items: center; border: 2px solid #fff; }

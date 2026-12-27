@@ -224,7 +224,7 @@ export default function MessagesView({ user, chatId, onChat, onUnread, go, onlin
           </svg>
           <h3>{rows.length === 0 ? 'No Messages Yet' : 'No More Messages'}</h3>
           <p>Start a conversation and connect with your network.</p>
-          <button onClick={() => (go ? go('network', { tab: 'connected' }) : null)}><MessageCircle size={18} /> New Message</button>
+          <button onClick={() => (go ? go('network', { tab: 'mine' }) : null)}><MessageCircle size={18} /> New Message</button>
         </section>
       )}
     </div>

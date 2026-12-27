@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
+import CsClientProfile from './CsClientProfile.jsx';
 import { Stars, RateBox } from './CsReviews';
 import CsManage, { SvcRow, ImgBtn } from './CsManage.jsx';
 
@@ -235,25 +236,11 @@ function MyBookings({ user, onToast }) {
 
 /* ---------- Landing: choose Client or Professional ---------- */
 function Landing({ onPick }) {
-  const perks = [[ShieldCheck, 'Trusted & Verified Professionals'], [Zap, 'Fast & Reliable Service'], [Star, 'Quality Work Guaranteed'], [Users, 'Build Your Connections']];
   return (
-    <div className="cs-land">
-      <section className="cs-land-hero">
-        <h1>Home Services</h1>
-        <p>Find <i>·</i> Request <i>·</i> Get It Done</p>
-      </section>
-      <div className="cs-who">
-        <button className="pro" onClick={() => onPick('pro')}>
-          <span className="top"><Briefcase size={20} /><b>Join as a Professional</b></span>
-          <span className="bot">Offer Your Services &amp; Grow Your Business</span>
-        </button>
-        <button className="client" onClick={() => onPick('client')}>
-          <span className="top"><Search size={20} /><b>Join as a Client</b></span>
-          <span className="bot">Find the Right Service with Ease</span>
-        </button>
-      </div>
-      <ul className="cs-perks">{perks.map(([Ic, t]) => <li key={t}><span><Ic size={18} /></span>{t}</li>)}</ul>
-      <p className="cs-land-foot">Your Trusted Home Service Partner<small>Anytime, Anywhere</small></p>
+    <div className="cs-land2">
+      <header><h1>Home Services</h1><p>Find <i>·</i> Request <i>·</i> Get It Done</p></header>
+      <button className="cs-pickcard" onClick={() => onPick('client')} aria-label="For Clients: Find the Right Professional. Hire Now"><img src="/cs-client.jpg" alt="" /></button>
+      <button className="cs-pickcard" onClick={() => onPick('pro')} aria-label="For Professionals: Showcase Your Skills and Get Hired. Start Earning"><img src="/cs-pro.jpg" alt="" /></button>
     </div>
   );
 }
@@ -292,7 +279,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   useEffect(() => { load(); }, [load]);
 
   const isPro = !!(pro && pro.status === 'approved');
-  const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['bookings', 'My Bookings']])], [isAdmin]);
+  const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['bookings', 'My Bookings'], ['profile', 'My Profile']])], [isAdmin]);
   const showSwitch = !isAdmin || isPro;
 
   if (!mode) {
@@ -330,6 +317,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
       {loading && !err && <p className="d-sub">Loading…</p>}
       {!loading && !err && mode === 'client' && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
       {!loading && !err && mode === 'client' && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
+      {!loading && !err && mode === 'client' && tab === 'profile' && !isAdmin && <CsClientProfile user={user} name={name} onToast={onToast} />}
       {!loading && !err && mode === 'pro' && <CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} />}
       {!loading && !err && mode === 'client' && tab === 'manage' && isAdmin && <CsManage user={user} cats={cats} svcs={svcs} settings={settings} reload={load} onToast={onToast} />}
     </div>

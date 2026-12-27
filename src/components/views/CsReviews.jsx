@@ -21,6 +21,9 @@ export function ClientCard({ c }) {
           <small>{c.rating_count > 0 ? <><Stars value={c.rating_avg} /> {c.rating_avg} ({c.rating_count} {c.rating_count === 1 ? 'review' : 'reviews'} by professionals)</> : 'No reviews yet'}</small>
         </div>
       </div>
+      {c.bio && <p className="cs-client-bio">{c.bio}</p>}
+      {c.city && <small className="cs-client-meta">📍 {c.city}</small>}
+      {c.needs && <small className="cs-client-meta">Usually needs: {c.needs}</small>}
       {c.last_comment && <p className="cs-client-rev">“{c.last_comment}”</p>}
     </div>
   );

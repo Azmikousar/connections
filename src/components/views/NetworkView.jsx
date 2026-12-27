@@ -84,7 +84,7 @@ function Row({ p, conn, tab, onChanged }) {
 
 export default function NetworkView({ user, go, online, intent, onChanged }) {
   const conn = useConnections(user.id);
-  const [tab, setTab] = useState(intent && intent.tab ? intent.tab : 'discover');
+  const [tab, setTab] = useState(intent && ['discover', 'requests', 'mine', 'sent'].includes(intent.tab) ? intent.tab : 'discover');
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState({});
   const [discover, setDiscover] = useState([]);
