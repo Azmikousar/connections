@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ArrowRight, ArrowLeft, X, Scissors, Sparkles, Hand, Star, Heart, Droplets, Home, Bug, Paintbrush, Wrench,
-  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil, ShieldCheck, Zap, Users, Briefcase,
+  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil, ShieldCheck, Zap, Users, Briefcase, Clock,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
@@ -9,6 +9,7 @@ import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../
 import CsWork from './CsWork.jsx';
 import CsClientProfile from './CsClientProfile.jsx';
 import CsDirectory from './CsDirectory.jsx';
+import { JobCard, Calendar, SlotPicker } from './CsJobCard.jsx';
 import { Stars, RateBox } from './CsReviews';
 import CsManage, { SvcRow, ImgBtn } from './CsManage.jsx';
 
@@ -26,7 +27,6 @@ export function Pic({ url, slug, className = '' }) {
 
 /* ---------- Service details + booking ---------- */
 function ServiceSheet({ svc, cat, name, onClose, onBooked }) {
-  const [step, setStep] = useState('info');
   const [f, setF] = useState({ name: name || '', phone: '', address: '', city: '', date: today(), slot: 'morning', notes: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -42,33 +42,36 @@ function ServiceSheet({ svc, cat, name, onClose, onBooked }) {
   };
   return (
     <div className="d-overlay center" onClick={onClose}>
-      <div className="d-sheet cs-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="d-sheet cs-sheet cs-book" onClick={(e) => e.stopPropagation()}>
         <button className="cs-x" onClick={onClose} aria-label="Close"><X size={20} /></button>
-        {step === 'info' ? (
-          <>
+        <aside className="cs-book-l">
+          <div className="cs-book-head"><span><Wrench size={22} /></span><div><h3>Book a Service</h3><p>Select your preferred date and time</p></div></div>
+          <div className="cs-book-svc">
             <Pic url={svc.image_url || cat?.image_url} slug={cat?.slug} className="hero" />
-            <h3 className="cs-title">{svc.name}</h3>
-            <p className="cs-meta">{cat?.name}{svc.duration_min ? ` · ${dur(svc.duration_min)}` : ''}</p>
-            {svc.description && <p className="cs-desc">{svc.description}</p>}
-            <ul className="cs-ticks"><li><Check size={14} /> Professional comes to your home</li><li><Check size={14} /> Pay after the service (cash or UPI)</li></ul>
-            <div className="cs-buy"><b>{bookable ? money(svc.price) : 'Price coming soon'}</b><button className="cs-cta" disabled={!bookable} onClick={() => setStep('form')}>Book now <ArrowRight size={15} /></button></div>
-          </>
-        ) : (
-          <form className="form" onSubmit={submit}>
-            <button type="button" className="hs-back" onClick={() => setStep('info')}><ArrowLeft size={16} /> {svc.name} · {money(svc.price)}</button>
+            <small>Service</small>
+            <b>{svc.name}</b>
+            <p>{cat?.name}{svc.duration_min ? ` · ${dur(svc.duration_min)}` : ''}</p>
+            {svc.description && <p className="d">{svc.description}</p>}
+          </div>
+          <ul className="cs-book-ticks"><li><ShieldCheck size={16} /> Approved professionals</li><li><Home size={16} /> Comes to your home</li><li><Star size={16} /> Rated by clients</li><li><Check size={16} /> Pay after the service</li></ul>
+        </aside>
+        <form className="cs-book-r" onSubmit={submit}>
+          <h4><CalendarDays size={18} /> Select Date</h4>
+          <Calendar value={f.date} onChange={(d) => setF({ ...f, date: d })} />
+          <h4><Clock size={18} /> Select Time Slot</h4>
+          <SlotPicker value={f.slot} onChange={(v) => setF({ ...f, slot: v })} />
+          <h4><UserRound size={18} /> Your Details</h4>
+          <div className="cs-book-fields">
             <label className="d-field"><span>Your name</span><input value={f.name} onChange={set('name')} required maxLength={80} /></label>
             <label className="d-field"><span>Phone number</span><input type="tel" inputMode="tel" value={f.phone} onChange={set('phone')} required /></label>
-            <label className="d-field"><span>Address</span><textarea rows={2} value={f.address} onChange={set('address')} required minLength={5} maxLength={400} placeholder="House no., street, area" /></label>
+            <label className="d-field wide"><span>Address</span><textarea rows={2} value={f.address} onChange={set('address')} required minLength={5} maxLength={400} placeholder="House no., street, area" /></label>
             <label className="d-field"><span>City</span><input value={f.city} onChange={set('city')} required maxLength={60} /></label>
-            <div className="hs-two">
-              <label className="d-field"><span>Date</span><input type="date" min={today()} value={f.date} onChange={set('date')} required /></label>
-              <label className="d-field"><span>Time slot</span><select value={f.slot} onChange={set('slot')}>{SLOTS.map(([id, l, t]) => <option key={id} value={id}>{l} · {t}</option>)}</select></label>
-            </div>
-            <label className="d-field"><span>Notes (optional)</span><textarea rows={2} value={f.notes} onChange={set('notes')} maxLength={500} /></label>
-            {err && <p className="msg error">{err}</p>}
-            <button className="btn btn-primary" disabled={busy}>{busy ? 'Booking…' : `Confirm booking · ${money(svc.price)}`}</button>
-          </form>
-        )}
+          </div>
+          <h4><ClipboardList size={18} /> Add Notes <small>(Optional)</small></h4>
+          <textarea className="cs-book-notes" rows={2} value={f.notes} onChange={set('notes')} maxLength={500} placeholder="Any special request…" />
+          {err && <p className="msg error">{err}</p>}
+          <button className="cs-book-go" disabled={busy || !bookable}>{busy ? 'Booking…' : bookable ? `Confirm Booking • ${money(svc.price)}` : 'Price coming soon'}</button>
+        </form>
       </div>
     </div>
   );
@@ -210,29 +213,42 @@ function MyBookings({ user, onToast }) {
     const { error } = await supabase.rpc('cs_verify', { p_id: b.id });
     if (error) setErr(fail(error)); else { onToast('Thanks for confirming'); load(); }
   };
+  const TONE = { requested: 'pending', assigned: 'pending', in_progress: 'pending', completed: 'done', cancelled: 'cancel' };
   return (
     <div className="hs-list">
       {err && <p className="msg error">{err}</p>}
       {!rows && !err && <p className="d-sub">Loading…</p>}
       {rows && rows.length === 0 && <div className="d-empty"><ClipboardList size={22} /><p>No bookings yet. Pick a service from the Services tab.</p></div>}
-      {(rows || []).map((b) => (
-        <article className="hs-bk" key={b.id}>
-          <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st s-${['assigned', 'in_progress'].includes(b.status) ? 'accepted' : b.status === 'requested' ? '' : b.status}`}>{STATUS_TEXT[b.status]}</span></div>
-          <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
-          <p><MapPin size={14} /> {b.address}, {b.city}</p>
-          {b.pro_name && b.status !== 'cancelled' && <p><UserRound size={14} /> {b.pro_name}{ratings[b.pro_id] ? <> · <Stars value={ratings[b.pro_id].rating_avg} size={12} /> {ratings[b.pro_id].rating_avg} ({ratings[b.pro_id].rating_count})</> : null}{b.pro_phone ? <> · <a href={`tel:${b.pro_phone.replace(/[^+\d]/g, '')}`}><Phone size={12} /> {b.pro_phone}</a></> : null}</p>}
-          {b.status === 'completed' && b.paid_method && <p><Check size={14} /> Paid by {b.paid_method === 'upi' ? 'UPI' : 'cash'}</p>}
-          {b.status === 'completed' && !b.verified_at && <p className="d-note">Was the service done? Please confirm.</p>}
-          {b.status === 'completed' && b.verified_at && <p><Check size={14} /> You confirmed this service</p>}
-          {b.status === 'completed' && b.pro_id && (mine[b.id]
-            ? <p><Check size={14} /> You rated {b.pro_name} <Stars value={mine[b.id].rating} size={12} /></p>
-            : <RateBox title={`Rate ${b.pro_name || 'your professional'}`} onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Thanks for your review'); load(); return ''; }} />)}
-          <div className="hs-bk-foot"><b>{money(b.price)}</b>
-            {['requested', 'assigned'].includes(b.status) && <button onClick={() => cancel(b)}>Cancel</button>}
-            {b.status === 'completed' && !b.verified_at && <span className="hs-acts"><button className="solid" onClick={() => confirmDone(b)}>Confirm service done</button></span>}
-          </div>
-        </article>
-      ))}
+      {(rows || []).map((b) => {
+        const rt = ratings[b.pro_id];
+        const hasPro = b.pro_name && b.status !== 'cancelled';
+        return (
+          <JobCard key={b.id}
+            name={hasPro ? b.pro_name : 'Finding a professional…'}
+            tone={TONE[b.status]} status={b.status === 'completed' && !b.verified_at ? 'Please confirm' : STATUS_TEXT[b.status]}
+            lines={<>
+              {hasPro && <small>{rt ? <><Stars value={rt.rating_avg} size={13} /> {rt.rating_avg} ({rt.rating_count} {rt.rating_count === 1 ? 'review' : 'reviews'})</> : 'Your professional'}</small>}
+              <small><MapPin size={12} /> {b.city}</small>
+            </>}
+            service={b.service_name} price={money(b.price)}
+            when={`${dayText(b.scheduled_date)} • ${SLOT_TEXT[b.slot]}`}
+            phone={hasPro ? b.pro_phone : null}
+            actions={<>
+              {b.status === 'completed' && !b.verified_at && <button className="solid" onClick={() => confirmDone(b)}>Confirm service done</button>}
+              {['requested', 'assigned'].includes(b.status) && <button className="outline" onClick={() => cancel(b)}>Cancel</button>}
+            </>}
+            details={<>
+              <p><MapPin size={14} /> {b.address}, {b.city}</p>
+              {b.notes && <p className="hs-note">“{b.notes}”</p>}
+              {b.status === 'completed' && b.paid_method && <p><Check size={14} /> Paid by {b.paid_method === 'upi' ? 'UPI' : 'cash'}</p>}
+              {b.status === 'completed' && b.verified_at && <p><Check size={14} /> You confirmed this service</p>}
+              {b.status === 'completed' && b.pro_id && (mine[b.id]
+                ? <p><Check size={14} /> You rated {b.pro_name} <Stars value={mine[b.id].rating} size={12} /></p>
+                : <RateBox title={`Rate ${b.pro_name || 'your professional'}`} onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Thanks for your review'); load(); return ''; }} />)}
+            </>}
+          />
+        );
+      })}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, dayText, STEPS, stepOf, pctText } from '../../lib/cs';
 import { EarningsTab, PayoutsTab, Breakdown, Track } from './CsEarnings';
 import { ClientCard, RateBox, Stars } from './CsReviews';
+import { JobCard } from './CsJobCard.jsx';
+const SHORT = ['Received', 'Accepted', 'In progress', 'Completed', 'Awaiting confirmation', 'Earnings pending', 'Ready for payout', 'Payout processing', 'Paid'];
 
 /* ---------- Application form ---------- */
 function Apply({ user, name, cats, onChanged, onToast }) {
@@ -137,35 +139,41 @@ function Dash({ pro, onToast }) {
           {(mine || []).filter((b) => b.status !== 'cancelled').map((b) => {
             const e = eMap[b.id];
             const step = stepOf(b, e);
+            const c = cards[b.id];
+            const since = c && c.member_since ? new Date(c.member_since).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : null;
             return (
-              <article className="hs-bk" key={b.id}>
-                <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st ${step >= 3 ? 's-completed' : 's-accepted'}`}>{STEPS[step]}</span></div>
-                <ClientCard c={cards[b.id]} />
-                <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
-                <p><MapPin size={14} /> {b.address}, {b.city}</p>
-                <p><Phone size={14} /> {b.customer_name} · <a href={`tel:${b.customer_phone.replace(/[^+\d]/g, '')}`}>{b.customer_phone}</a></p>
-                {b.notes && <p className="hs-note">“{b.notes}”</p>}
-                {e && <p className="cs-willearn small">Service price {money(e.price)} · You earn {money(e.pro_amount)} after {pctText(e.commission_pct)} Connections commission</p>}
-                {step === 5 && e && e.available_on && <p className="d-note">Your earnings become available for payout on {new Date(e.available_on).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>}
-                {b.status === 'completed' && !b.verified_at && <p className="d-note">Waiting for the customer (or Connections) to confirm the service. Your earnings move forward once confirmed.</p>}
-                <div className="hs-bk-foot">
-                  <span />
-                  {['assigned', 'in_progress'].includes(b.status) && (
-                    <span className="hs-acts">
-                      {b.status === 'assigned' && <button className="solid" onClick={() => run('cs_start', { p_id: b.id }, 'Service started')}>Start service</button>}
-                      <button className={b.status === 'in_progress' ? 'solid' : ''} onClick={() => setPayFor(payFor === b.id ? null : b.id)}>Mark completed</button>
-                      {b.status === 'assigned' && <button onClick={() => window.confirm('Give this job back?') && run('cs_release', { p_id: b.id }, 'Job released')}>Release</button>}
-                    </span>
-                  )}
-                </div>
-                {payFor === b.id && (
-                  <div className="cs-paybox"><span>How did the customer pay?</span><div><button onClick={() => done(b, 'cash')}>Cash</button><button onClick={() => done(b, 'upi')}>UPI</button></div></div>
-                )}
-                {b.status === 'completed' && (reviews[b.id]
-                  ? <p className="d-note">You rated this client <Stars value={reviews[b.id].rating} /></p>
-                  : <RateBox title="Rate this client" onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Review sent'); load(); return ''; }} />)}
-                {e && step >= 4 && <><Breakdown e={e} /><Track step={step} /></>}
-              </article>
+              <JobCard key={b.id}
+                avatar={c && c.avatar_url} name={(c && c.client_name) || b.customer_name}
+                tone={step === 8 || step === 3 ? 'done' : step >= 4 ? 'warn' : 'pending'} status={SHORT[step]}
+                lines={c ? <>
+                  <small><CalendarDays size={12} /> {since ? `Member since ${since} • ` : ''}{c.jobs_done} {c.jobs_done === 1 ? 'job' : 'jobs'} booked</small>
+                  <small>{c.rating_count > 0 ? <><Stars value={c.rating_avg} size={13} /> {c.rating_avg} ({c.rating_count} {c.rating_count === 1 ? 'review' : 'reviews'} by professionals)</> : 'No reviews yet'}</small>
+                  <small><MapPin size={12} /> {c.city || b.city}</small>
+                  {c.needs && <small>Usually needs {c.needs}</small>}
+                  {c.last_comment && <small className="q">“{c.last_comment}”</small>}
+                </> : <small><MapPin size={12} /> {b.city}</small>}
+                service={b.service_name} price={e ? `You earn ${money(e.pro_amount)}` : money(b.price)}
+                when={`${dayText(b.scheduled_date)} • ${SLOT_TEXT[b.slot]}`}
+                phone={b.customer_phone}
+                actions={['assigned', 'in_progress'].includes(b.status) ? <>
+                  {b.status === 'assigned' && <button className="solid" onClick={() => run('cs_start', { p_id: b.id }, 'Service started')}>Start service</button>}
+                  <button className={b.status === 'in_progress' ? 'solid' : 'outline'} onClick={() => setPayFor(payFor === b.id ? null : b.id)}>Mark completed</button>
+                  {b.status === 'assigned' && <button className="outline" onClick={() => window.confirm('Give this job back?') && run('cs_release', { p_id: b.id }, 'Job released')}>Release</button>}
+                </> : null}
+                extra={payFor === b.id ? <div className="cs-paybox"><span>How did the customer pay?</span><div><button onClick={() => done(b, 'cash')}>Cash</button><button onClick={() => done(b, 'upi')}>UPI</button></div></div> : null}
+                details={<>
+                  <p><MapPin size={14} /> {b.address}, {b.city}</p>
+                  <p><Phone size={14} /> {b.customer_name} · <a href={`tel:${b.customer_phone.replace(/[^+\d]/g, '')}`}>{b.customer_phone}</a></p>
+                  {b.notes && <p className="hs-note">“{b.notes}”</p>}
+                  {e && <p className="cs-willearn small">Service price {money(e.price)} · You earn {money(e.pro_amount)} after {pctText(e.commission_pct)} Connections commission</p>}
+                  {step === 5 && e && e.available_on && <p className="d-note">Your earnings become available for payout on {new Date(e.available_on).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>}
+                  {b.status === 'completed' && !b.verified_at && <p className="d-note">Waiting for the customer (or Connections) to confirm the service. Your earnings move forward once confirmed.</p>}
+                  {b.status === 'completed' && (reviews[b.id]
+                    ? <p className="d-note">You rated this client <Stars value={reviews[b.id].rating} /></p>
+                    : <RateBox title="Rate this client" onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Review sent'); load(); return ''; }} />)}
+                  {e && step >= 4 && <><Breakdown e={e} /><Track step={step} /></>}
+                </>}
+              />
             );
           })}
         </div>
