@@ -76,6 +76,7 @@ export default function CsPayouts({ books, earn, pros, reload, setErr, onToast }
             <Breakdown e={e} />
             <div className="hs-acts left">
               {step === 4 && <button className="solid" onClick={() => act('cs_verify', { p_id: b.id }, 'Service confirmed')}>Confirm service (admin)</button>}
+              {step === 5 && <button onClick={() => act('cs_payout_release', { p_id: b.id }, 'Released for payout')}>Release now</button>}
               {step === 6 && <button onClick={() => act('cs_payout_processing', { p_id: b.id }, 'Marked processing')}>Mark processing</button>}
               {(step === 6 || step === 7) && <button className="solid" onClick={() => paid(e)}>Mark paid</button>}
             </div>

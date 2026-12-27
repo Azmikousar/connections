@@ -58,6 +58,7 @@ export function EarningsTab({ mine, earn }) {
             <p><small>Booking {shortId(b.id)} · {dateText(b.completed_at)}</small></p>
             <div className="hs-bk-foot"><span className={`hs-st ${step === 8 ? 's-completed' : 's-accepted'}`}>{STEPS[step]}</span>
               <button className="cs-link" onClick={() => setOpenId(openId === b.id ? null : b.id)}>{openId === b.id ? 'Hide' : 'Details'} {openId === b.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button></div>
+            {step === 5 && <p className="d-note">Available for payout from {dateText(e.available_on)}</p>}
             {openId === b.id && <><Breakdown e={e} /><Track step={step} /></>}
           </article>
         ))}

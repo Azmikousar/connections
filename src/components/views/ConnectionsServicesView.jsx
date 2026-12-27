@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
+import { Stars, RateBox } from './CsReviews';
 import CsManage, { SvcRow, ImgBtn } from './CsManage.jsx';
 
 const ICONS = { hair: Scissors, makeup: Sparkles, mehndi: Hand, 'nail-art': Star, facial: Heart, spa: Droplets, 'home-help': Home, 'cleaning-pest': Bug, 'deep-clean': Sparkles, painting: Paintbrush, repairs: Wrench };
@@ -181,9 +182,19 @@ function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBoo
 function MyBookings({ user, onToast }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
+  const [ratings, setRatings] = useState({});
+  const [mine, setMine] = useState({});
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('cs_bookings').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }).limit(100);
-    if (error) setErr(fail(error)); else { setErr(''); setRows(data || []); }
+    if (error) return setErr(fail(error));
+    setErr(''); setRows(data || []);
+    const pros = [...new Set((data || []).map((b) => b.pro_id).filter(Boolean))];
+    const [pr, rv] = await Promise.all([
+      pros.length ? supabase.rpc('cs_pro_ratings', { p_pros: pros }) : Promise.resolve({ data: [] }),
+      supabase.from('cs_reviews').select('booking_id, rating').eq('reviewer_id', user.id).eq('kind', 'client_to_pro'),
+    ]);
+    setRatings(Object.fromEntries((pr.data || []).map((x) => [x.pro_id, x])));
+    setMine(Object.fromEntries((rv.data || []).map((x) => [x.booking_id, x])));
   }, [user.id]);
   useEffect(() => { load(); }, [load]);
   const cancel = async (b) => {
@@ -205,10 +216,13 @@ function MyBookings({ user, onToast }) {
           <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st s-${['assigned', 'in_progress'].includes(b.status) ? 'accepted' : b.status === 'requested' ? '' : b.status}`}>{STATUS_TEXT[b.status]}</span></div>
           <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
           <p><MapPin size={14} /> {b.address}, {b.city}</p>
-          {b.pro_name && b.status !== 'cancelled' && <p><UserRound size={14} /> {b.pro_name}{b.pro_phone ? <> · <a href={`tel:${b.pro_phone.replace(/[^+\d]/g, '')}`}><Phone size={12} /> {b.pro_phone}</a></> : null}</p>}
+          {b.pro_name && b.status !== 'cancelled' && <p><UserRound size={14} /> {b.pro_name}{ratings[b.pro_id] ? <> · <Stars value={ratings[b.pro_id].rating_avg} size={12} /> {ratings[b.pro_id].rating_avg} ({ratings[b.pro_id].rating_count})</> : null}{b.pro_phone ? <> · <a href={`tel:${b.pro_phone.replace(/[^+\d]/g, '')}`}><Phone size={12} /> {b.pro_phone}</a></> : null}</p>}
           {b.status === 'completed' && b.paid_method && <p><Check size={14} /> Paid by {b.paid_method === 'upi' ? 'UPI' : 'cash'}</p>}
           {b.status === 'completed' && !b.verified_at && <p className="d-note">Was the service done? Please confirm.</p>}
           {b.status === 'completed' && b.verified_at && <p><Check size={14} /> You confirmed this service</p>}
+          {b.status === 'completed' && b.pro_id && (mine[b.id]
+            ? <p><Check size={14} /> You rated {b.pro_name} <Stars value={mine[b.id].rating} size={12} /></p>
+            : <RateBox title={`Rate ${b.pro_name || 'your professional'}`} onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Thanks for your review'); load(); return ''; }} />)}
           <div className="hs-bk-foot"><b>{money(b.price)}</b>
             {['requested', 'assigned'].includes(b.status) && <button onClick={() => cancel(b)}>Cancel</button>}
             {b.status === 'completed' && !b.verified_at && <span className="hs-acts"><button className="solid" onClick={() => confirmDone(b)}>Confirm service done</button></span>}
@@ -249,7 +263,7 @@ const readMode = () => { try { const v = localStorage.getItem(MODE_KEY); return 
 
 /* ---------- Main ---------- */
 export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
-  const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' ? intent.tab : 'services');
+  const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' && !(isAdmin && intent.tab === 'bookings') ? intent.tab : 'services');
   const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : isAdmin ? 'client' : readMode()));
   const setMode = (m) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
   const [cats, setCats] = useState([]);
@@ -278,7 +292,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   useEffect(() => { load(); }, [load]);
 
   const isPro = !!(pro && pro.status === 'approved');
-  const tabs = useMemo(() => [['services', 'Services'], ['bookings', 'My Bookings'], ...(isAdmin ? [['manage', 'Manage']] : [])], [isAdmin]);
+  const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['bookings', 'My Bookings']])], [isAdmin]);
   const showSwitch = !isAdmin || isPro;
 
   if (!mode) {

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, dayText, STEPS, stepOf, pctText } from '../../lib/cs';
 import { EarningsTab, PayoutsTab, Breakdown, Track } from './CsEarnings';
+import { ClientCard, RateBox, Stars } from './CsReviews';
 
 /* ---------- Application form ---------- */
 function Apply({ user, name, cats, onChanged, onToast }) {
@@ -58,6 +59,8 @@ function Dash({ pro, onToast }) {
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState(null);
   const [earn, setEarn] = useState([]);
+  const [cards, setCards] = useState({});
+  const [reviews, setReviews] = useState({});
   const [err, setErr] = useState('');
   const [payFor, setPayFor] = useState(null);
 
@@ -73,7 +76,16 @@ function Dash({ pro, onToast }) {
     setOpen(o.data || []);
     setMine(m.data || []);
     setEarn(e.data || []);
-  }, [pro.id]);
+    const ids = [...(o.data || []).map((x) => x.id), ...(m.data || []).filter((b) => b.status !== 'cancelled').map((b) => b.id)];
+    if (ids.length) {
+      const [c, r] = await Promise.all([
+        supabase.rpc('cs_client_cards', { p_ids: ids }),
+        supabase.from('cs_reviews').select('booking_id, rating, comment').eq('reviewer_id', pro.user_id).eq('kind', 'pro_to_client'),
+      ]);
+      setCards(Object.fromEntries((c.data || []).map((x) => [x.booking_id, x])));
+      setReviews(Object.fromEntries((r.data || []).map((x) => [x.booking_id, x])));
+    }
+  }, [pro.id, pro.user_id]);
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn, args, ok) => {
@@ -98,6 +110,7 @@ function Dash({ pro, onToast }) {
           {(open || []).map((j) => (
             <article className="hs-bk" key={j.id}>
               <div className="hs-bk-top"><b>{j.service_name}</b><span className="hs-st">{STEPS[0]}</span></div>
+              <ClientCard c={cards[j.id]} />
               <p><CalendarDays size={14} /> {dayText(j.scheduled_date)} · {SLOT_TEXT[j.slot]}</p>
               <p><MapPin size={14} /> {j.city}</p>
               <table className="cs-brk">
@@ -123,11 +136,13 @@ function Dash({ pro, onToast }) {
             return (
               <article className="hs-bk" key={b.id}>
                 <div className="hs-bk-top"><b>{b.service_name}</b><span className={`hs-st ${step >= 3 ? 's-completed' : 's-accepted'}`}>{STEPS[step]}</span></div>
+                <ClientCard c={cards[b.id]} />
                 <p><CalendarDays size={14} /> {dayText(b.scheduled_date)} · {SLOT_TEXT[b.slot]}</p>
                 <p><MapPin size={14} /> {b.address}, {b.city}</p>
                 <p><Phone size={14} /> {b.customer_name} · <a href={`tel:${b.customer_phone.replace(/[^+\d]/g, '')}`}>{b.customer_phone}</a></p>
                 {b.notes && <p className="hs-note">“{b.notes}”</p>}
                 {e && <p className="cs-willearn small">Service price {money(e.price)} · You earn {money(e.pro_amount)} after {pctText(e.commission_pct)} Connections commission</p>}
+                {step === 5 && e && e.available_on && <p className="d-note">Your earnings become available for payout on {new Date(e.available_on).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>}
                 {b.status === 'completed' && !b.verified_at && <p className="d-note">Waiting for the customer (or Connections) to confirm the service. Your earnings move forward once confirmed.</p>}
                 <div className="hs-bk-foot">
                   <span />
@@ -142,6 +157,9 @@ function Dash({ pro, onToast }) {
                 {payFor === b.id && (
                   <div className="cs-paybox"><span>How did the customer pay?</span><div><button onClick={() => done(b, 'cash')}>Cash</button><button onClick={() => done(b, 'upi')}>UPI</button></div></div>
                 )}
+                {b.status === 'completed' && (reviews[b.id]
+                  ? <p className="d-note">You rated this client <Stars value={reviews[b.id].rating} /></p>
+                  : <RateBox title="Rate this client" onSubmit={async (r, t) => { const { error } = await supabase.rpc('cs_review', { p_booking: b.id, p_rating: r, p_comment: t }); if (error) return fail(error); onToast('Review sent'); load(); return ''; }} />)}
                 {e && step >= 4 && <><Breakdown e={e} /><Track step={step} /></>}
               </article>
             );

@@ -2560,3 +2560,17 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .cs-steps li { display: flex; align-items: center; gap: 12px; }
 .cs-steps i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #4c1d95, #7c3aed); color: #fff; font-style: normal; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
 .cs-steps b { display: block; font-size: 13.5px; color: #1f0b4a; } .cs-steps small { font-size: 11.5px; color: #5b5075; }
+
+/* Client card + reviews */
+.cs-client { display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: #faf7ff; border: 1px solid #efe8ff; }
+.cs-client-top { display: flex; align-items: center; gap: 10px; }
+.cs-client-top .avatar { flex: none; width: 44px; height: 44px; }
+.cs-client-top > div { display: grid; gap: 1px; min-width: 0; } .cs-client-top b { font-size: 14px; color: #1f0b4a; }
+.cs-client-top small { font-size: 11.5px; color: #5b5075; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.cs-client-rev { margin: 0; font-size: 12px; font-style: italic; color: #3a2b66; }
+.cs-stars { display: inline-flex; gap: 1px; } .cs-stars svg, .cs-rate-stars svg { color: #d9ccf5; } .cs-stars svg.on, .cs-rate-stars svg.on { color: #f59e0b; fill: #f59e0b; }
+.cs-rate { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border-radius: 14px; background: #f6f1ff; }
+.cs-rate > b { font-size: 13px; color: #1f0b4a; }
+.cs-rate-stars { display: flex; gap: 4px; } .cs-rate-stars button { border: none; background: none; padding: 2px; cursor: pointer; }
+.cs-rate textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1.5px solid #e3d6fb; border-radius: 12px; font: inherit; font-size: 13px; resize: none; }
+.cs-rate .hs-acts-solid { justify-self: start; }
