@@ -102,14 +102,15 @@ function Dash({ pro, onToast }) {
       {err && <p className="msg error">{err}</p>}
       <h3 className="hs-h3">Manage Your Business</h3>
       <div className="cs2-tiles">
-        {[['open', Briefcase, 'Open Jobs', open && open.length], ['mine', ClipboardList, 'My Jobs', active.length], ['pay', BarChart3, 'Earnings & Growth', 0], ['hist', Wallet, 'Payouts', 0]].map(([id, Ic, label, n]) => (
+        {[['open', Briefcase, 'Client Requests', open && open.length], ['mine', ClipboardList, 'My Jobs', active.length], ['pay', BarChart3, 'Earnings & Growth', 0], ['hist', Wallet, 'Payouts', 0]].map(([id, Ic, label, n]) => (
           <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}><Ic size={22} />{n ? <i>{n}</i> : null}<span>{label}</span></button>
         ))}
       </div>
 
       {sub === 'open' && (
         <div className="hs-list">
-          {open && open.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>No open jobs for your skills right now. New requests appear here.</p></div>}
+          <p className="d-note">Clients looking for a professional in your skills. Accept a request to see their phone number and address.</p>
+          {open && open.length === 0 && <div className="d-empty"><Briefcase size={22} /><p>No client requests for your skills right now. New requests appear here.</p></div>}
           {(open || []).map((j) => (
             <article className="hs-bk" key={j.id}>
               <div className="hs-bk-top"><b>{j.service_name}</b><span className="hs-st">{STEPS[0]}</span></div>

@@ -8,6 +8,7 @@ import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
 import CsClientProfile from './CsClientProfile.jsx';
+import CsDirectory from './CsDirectory.jsx';
 import { Stars, RateBox } from './CsReviews';
 import CsManage, { SvcRow, ImgBtn } from './CsManage.jsx';
 
@@ -101,9 +102,9 @@ function AdminEdit({ svc, cat, userId, reload, onClose, onToast }) {
 }
 
 /* ---------- Services tab ---------- */
-function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBookings, reload }) {
+function ServicesTab({ user, cats, svcs, settings, isAdmin, name, onToast, goBookings, reload, preCat }) {
   const [q, setQ] = useState('');
-  const [catId, setCatId] = useState(null);
+  const [catId, setCatId] = useState(preCat || null);
   const [allPop, setAllPop] = useState(false);
   const [open, setOpen] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -236,33 +237,16 @@ function MyBookings({ user, onToast }) {
   );
 }
 
-/* ---------- Hero art (pure SVG, no images) ---------- */
+/* ---------- Hero photo ---------- */
 function HeroArt({ mode }) {
-  return mode === 'pro' ? (
-    <svg className="cs2-art" viewBox="0 0 170 190" aria-hidden="true">
-      <circle cx="40" cy="50" r="22" fill="#d9c8ff" /><path d="M31 58l18-18m-4-6a9 9 0 0 1 11 11l-4 3-8-8z" stroke="#7c3aed" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M20 190c2-46 30-62 66-62s64 16 66 62z" fill="#6d28d9" /><path d="M72 128l14 22 14-22z" fill="#5b21b6" />
-      <rect x="72" y="104" width="28" height="30" rx="10" fill="#e8b48c" /><ellipse cx="86" cy="84" rx="30" ry="34" fill="#f1c29d" />
-      <path d="M54 80c0-30 14-44 32-44s32 14 32 44c-8-12-20-16-32-16s-24 4-32 16z" fill="#4c1d95" /><path d="M52 78h70c6 0 10 3 10 6H48c0-3 2-6 4-6z" fill="#5b21b6" />
-      <path d="M68 92c0 0 4 2 6 0m24 0c2 2 6 0 6 0" stroke="#2b1650" strokeWidth="3" strokeLinecap="round" fill="none" /><path d="M74 106c8 8 22 8 28 0" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" />
-    </svg>
-  ) : (
-    <svg className="cs2-art" viewBox="0 0 170 190" aria-hidden="true">
-      <path d="M118 28l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#c4b5fd" /><path d="M30 60l-12-6m14-8l-8-12m22 6l-2-12" stroke="#7c3aed" strokeWidth="5" strokeLinecap="round" />
-      <path d="M10 190c4-44 34-60 76-60s70 16 74 60z" fill="#7c3aed" />
-      <rect x="72" y="104" width="28" height="30" rx="10" fill="#e8b48c" />
-      <path d="M52 84c-8 40 6 64 34 64s42-24 34-64c-4-30-20-40-34-40s-30 10-34 40z" fill="#2b1650" />
-      <ellipse cx="86" cy="92" rx="26" ry="32" fill="#f4cfae" />
-      <path d="M58 82c4-30 18-38 30-38 16 0 28 12 28 36-8-12-20-18-30-18s-20 6-28 20z" fill="#2b1650" />
-      <path d="M72 92c0 0 4-3 8 0m14 0c4-3 8 0 8 0" stroke="#2b1650" strokeWidth="3" strokeLinecap="round" fill="none" /><path d="M76 110c6 8 18 8 24 0" stroke="#b4533a" strokeWidth="4" strokeLinecap="round" fill="none" />
-    </svg>
-  );
+  return <img className="cs2-photo" src={mode === 'pro' ? '/cs-hero-pro.jpg' : '/cs-hero-client.jpg'} alt="" />;
 }
 
 const TRUST = [[ShieldCheck, 'Approved Professionals'], [Zap, 'Quick Booking'], [Star, 'Rated by Clients'], [Check, 'Pay After Service']];
 
 /* ---------- Main ---------- */
 export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
+  const [preCat, setPreCat] = useState(null);
   const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' && !(isAdmin && intent.tab === 'bookings') ? intent.tab : 'services');
   const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : 'client'));
   const setMode = (m) => setModeState(m);
@@ -292,7 +276,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   useEffect(() => { load(); }, [load]);
 
   const isPro = !!(pro && pro.status === 'approved');
-  const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['bookings', 'My Bookings'], ['profile', 'My Profile']])], [isAdmin]);
+  const tabs = useMemo(() => [['services', 'Services'], ...(isAdmin ? [['manage', 'Manage']] : [['pros', 'Professionals'], ['bookings', 'My Bookings'], ['profile', 'My Profile']])], [isAdmin]);
   const showSwitch = !isAdmin || isPro;
   const jump = (id) => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
@@ -318,7 +302,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
       <div id="cs-main" />
       {mode === 'client' && (
         <div className="cs-tabs" role="tablist">
-          {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+          {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setPreCat(null); setTab(id); }}>{label}</button>)}
         </div>
       )}
 
@@ -341,7 +325,8 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
 
       {err && <p className="msg error">{err}</p>}
       {loading && !err && <p className="d-sub">Loading…</p>}
-      {!loading && !err && mode === 'client' && tab === 'services' && <ServicesTab user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
+      {!loading && !err && mode === 'client' && tab === 'services' && <ServicesTab preCat={preCat} user={user} reload={load} cats={cats} svcs={svcs} settings={settings} isAdmin={isAdmin} name={name} onToast={onToast} goBookings={() => setTab('bookings')} />}
+      {!loading && !err && mode === 'client' && tab === 'pros' && !isAdmin && <CsDirectory cats={cats} onBook={(c) => { setPreCat(c || null); setTab('services'); }} />}
       {!loading && !err && mode === 'client' && tab === 'bookings' && <MyBookings user={user} onToast={onToast} />}
       {!loading && !err && mode === 'client' && tab === 'profile' && !isAdmin && <CsClientProfile user={user} name={name} onToast={onToast} />}
       {!loading && !err && mode === 'pro' && <div id="cs-work"><CsWork user={user} name={name} pro={pro} cats={cats} onChanged={load} onToast={onToast} /></div>}
