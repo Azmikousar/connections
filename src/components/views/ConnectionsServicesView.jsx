@@ -239,20 +239,17 @@ function Landing({ onPick }) {
   return (
     <div className="cs-land2">
       <header><h1>Home Services</h1><p>Find <i>·</i> Request <i>·</i> Get It Done</p></header>
-      <button className="cs-pickcard" onClick={() => onPick('client')} aria-label="For Clients: Find the Right Professional. Hire Now"><img src="/cs-client.jpg" alt="" /></button>
-      <button className="cs-pickcard" onClick={() => onPick('pro')} aria-label="For Professionals: Showcase Your Skills and Get Hired. Start Earning"><img src="/cs-pro.jpg" alt="" /></button>
+      <button className="cs-pickcard" onClick={() => onPick('client')} aria-label="For Clients: Find the Right Professional. Hire Now"><img src="/cs-client-v2.jpg" alt="" /></button>
+      <button className="cs-pickcard" onClick={() => onPick('pro')} aria-label="For Professionals: Showcase Your Skills and Get Hired. Start Earning"><img src="/cs-pro-v2.jpg" alt="" /></button>
     </div>
   );
 }
 
-const MODE_KEY = 'cs_mode';
-const readMode = () => { try { const v = localStorage.getItem(MODE_KEY); return v === 'pro' || v === 'client' ? v : null; } catch { return null; } };
-
 /* ---------- Main ---------- */
 export default function ConnectionsServicesView({ user, name, intent, isAdmin, onToast }) {
   const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' && !(isAdmin && intent.tab === 'bookings') ? intent.tab : 'services');
-  const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : isAdmin ? 'client' : readMode()));
-  const setMode = (m) => { setModeState(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } };
+  const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : isAdmin ? 'client' : null));
+  const setMode = (m) => setModeState(m);
   const [cats, setCats] = useState([]);
   const [svcs, setSvcs] = useState([]);
   const [settings, setSettings] = useState({});
