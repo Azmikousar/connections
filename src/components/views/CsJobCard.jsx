@@ -8,19 +8,21 @@ export function JobCard({ icon, avatar, name, tone = 'pending', status, lines, s
   const [open, setOpen] = useState(false);
   return (
     <article className="cs-job">
-      <div className="cs-job-top">
+      <div className="cs-job-main">
         {icon ? <span className="cs-job-ic">{icon}</span> : <Avatar url={avatar} name={name || '?'} />}
         <div className={`cs-job-who ${icon ? 'plain' : ''}`}><b>{name}</b>{lines}</div>
-        <span className={`cs-pill ${tone}`}>{status}</span>
+        <div className="cs-job-side">
+          <span className={`cs-pill ${tone}`}>{status}</span>
+          <div className="cs-job-actions">
+            <button className="ghost" onClick={() => setOpen(!open)}>{open ? <EyeOff size={15} /> : <Eye size={15} />} {open ? 'Hide Details' : 'View Details'}</button>
+            {actions}
+          </div>
+        </div>
       </div>
       <div className="cs-job-svc"><b>{service}</b>{price ? <b className="p">{price}</b> : null}</div>
       <div className="cs-job-meta">
         <span><CalendarDays size={14} /> {when}</span>
         {phone && <span><Phone size={14} /> {phone}</span>}
-      </div>
-      <div className="cs-job-actions">
-        <button className="ghost" onClick={() => setOpen(!open)}>{open ? <EyeOff size={15} /> : <Eye size={15} />} {open ? 'Hide Details' : 'View Details'}</button>
-        {actions}
       </div>
       {extra}
       {open && <div className="cs-job-details">{details}</div>}

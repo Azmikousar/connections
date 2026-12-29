@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Briefcase, MapPin, CalendarDays, Phone, Clock, Hourglass, BarChart3, Wallet, ClipboardList } from 'lucide-react';
+import { Briefcase, MapPin, CalendarDays, Phone, Clock, Hourglass, BarChart3, Wallet, ClipboardList, Rocket, ArrowRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, dayText, STEPS, stepOf, pctText } from '../../lib/cs';
@@ -63,6 +63,7 @@ function Dash({ pro, onToast }) {
   const [earn, setEarn] = useState([]);
   const [cards, setCards] = useState({});
   const [reviews, setReviews] = useState({});
+  const [pics, setPics] = useState({});
   const [err, setErr] = useState('');
   const [payFor, setPayFor] = useState(null);
 
@@ -78,6 +79,11 @@ function Dash({ pro, onToast }) {
     setOpen(o.data || []);
     setMine(m.data || []);
     setEarn(e.data || []);
+    const custIds = [...new Set((m.data || []).map((b) => b.customer_id).filter(Boolean))];
+    if (custIds.length) {
+      const pr = await supabase.from('profiles').select('id, avatar_url').in('id', custIds);
+      setPics(Object.fromEntries((pr.data || []).map((x) => [x.id, x.avatar_url])));
+    }
     const ids = [...(o.data || []).map((x) => x.id), ...(m.data || []).filter((b) => b.status !== 'cancelled').map((b) => b.id)];
     if (ids.length) {
       const [c, r] = await Promise.all([
@@ -102,7 +108,7 @@ function Dash({ pro, onToast }) {
   return (
     <div className="hs-page">
       {err && <p className="msg error">{err}</p>}
-      <h3 className="hs-h3">Manage Your Business</h3>
+      <div className="cs-mgmt"><h2>Manage Your Business</h2><p>Track your jobs, manage client requests and grow your business.</p></div>
       <div className="cs2-tiles">
         {[['open', Briefcase, 'Client Requests', open && open.length], ['mine', ClipboardList, 'My Jobs', active.length], ['pay', BarChart3, 'Earnings & Growth', 0], ['hist', Wallet, 'Payouts', 0]].map(([id, Ic, label, n]) => (
           <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}><Ic size={22} />{n ? <i>{n}</i> : null}<span>{label}</span></button>
@@ -143,7 +149,7 @@ function Dash({ pro, onToast }) {
             const since = c && c.member_since ? new Date(c.member_since).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : null;
             return (
               <JobCard key={b.id}
-                avatar={c && c.avatar_url} name={(c && c.client_name) || b.customer_name}
+                avatar={(c && c.avatar_url) || pics[b.customer_id]} name={(c && c.client_name) || b.customer_name}
                 tone={step === 8 || step === 3 ? 'done' : step >= 4 ? 'warn' : 'pending'} status={SHORT[step]}
                 lines={c ? <>
                   <small><CalendarDays size={12} /> {since ? `Member since ${since} • ` : ''}{c.jobs_done} {c.jobs_done === 1 ? 'job' : 'jobs'} booked</small>
@@ -177,6 +183,14 @@ function Dash({ pro, onToast }) {
             );
           })}
         </div>
+      )}
+
+      {(sub === 'open' || sub === 'mine') && (
+        <section className="cs-grow">
+          <Rocket size={28} />
+          <div><b>Grow Your Business with Connections</b><small>Get more clients, manage your bookings and track your earnings all in one place.</small></div>
+          <button onClick={() => setSub('pay')}>View Earnings <ArrowRight size={14} /></button>
+        </section>
       )}
 
       {sub === 'pay' && <EarningsTab mine={mine} earn={earn} />}

@@ -2680,3 +2680,28 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .cs-job-ic { flex: none; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #5b21b6, #8b5cf6); color: #fff; display: grid; place-items: center; }
 .cs-job-who.plain > b { text-transform: none; font-size: 14.5px; }
 .cs-pill { max-width: none; }
+
+/* Manage Your Business (professional) layout */
+.cs-mgmt h2 { margin: 0; font-size: 22px; font-weight: 900; color: #1b1245; } .cs-mgmt p { margin: 3px 0 0; font-size: 12.5px; color: #4c3a80; }
+.cs2-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cs2-tiles button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; padding: 12px 8px; border: none; border-radius: 999px; background: #efe6ff; box-shadow: none; }
+.cs2-tiles button span { font-size: 12.5px; color: #3b1b8a; }
+.cs2-tiles button.on { background: linear-gradient(135deg, #4c1d95, #6d28d9); color: #fff; box-shadow: 0 8px 18px rgba(76,29,149,0.3); } .cs2-tiles button.on span { color: #fff; }
+.cs2-tiles button i { position: static; margin-left: 2px; }
+@media (min-width: 720px) { .cs2-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cs-job-main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.cs-job-top { display: none; }
+.cs-job-side { flex-basis: 100%; display: grid; gap: 8px; justify-items: start; }
+.cs-job-side .cs-pill { order: -1; }
+.cs-job-main > .cs-job-who { flex: 1; min-width: 0; }
+@media (min-width: 720px) {
+  .cs-job-main { flex-wrap: nowrap; }
+  .cs-job-side { flex-basis: auto; flex: none; justify-items: end; align-content: space-between; align-self: stretch; }
+  .cs-job-actions { justify-content: flex-end; }
+}
+.cs-job-meta span + span { padding-left: 14px; border-left: 1px solid #e3d6fb; }
+.cs-job-details { margin-top: 2px; }
+.cs-grow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; background: linear-gradient(135deg, #efe6ff, #e0d0ff); border: 1px solid #e0d0fb; color: #4c1d95; }
+.cs-grow > svg { flex: none; } .cs-grow > div { flex: 1; display: grid; gap: 2px; min-width: 0; } .cs-grow b { font-size: 15px; color: #1b1245; } .cs-grow small { font-size: 12px; color: #3a2b66; }
+.cs-grow button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 999px; background: linear-gradient(135deg, #4c1d95, #6d28d9); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+@media (max-width: 560px) { .cs-grow { flex-wrap: wrap; } .cs-grow button { width: 100%; justify-content: center; } }

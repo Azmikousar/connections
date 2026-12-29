@@ -191,6 +191,7 @@ function MyBookings({ user, onToast }) {
   const [err, setErr] = useState('');
   const [ratings, setRatings] = useState({});
   const [mine, setMine] = useState({});
+  const [proPics, setProPics] = useState({});
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('cs_bookings').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }).limit(100);
     if (error) return setErr(fail(error));
@@ -201,6 +202,10 @@ function MyBookings({ user, onToast }) {
       supabase.from('cs_reviews').select('booking_id, rating').eq('reviewer_id', user.id).eq('kind', 'client_to_pro'),
     ]);
     setRatings(Object.fromEntries((pr.data || []).map((x) => [x.pro_id, x])));
+    if (pros.length) {
+      const dir = await supabase.rpc('cs_pro_directory');
+      setProPics(Object.fromEntries((dir.data || []).map((x) => [x.id, x.avatar_url])));
+    }
     setMine(Object.fromEntries((rv.data || []).map((x) => [x.booking_id, x])));
   }, [user.id]);
   useEffect(() => { load(); }, [load]);
@@ -226,6 +231,7 @@ function MyBookings({ user, onToast }) {
         return (
           <JobCard key={b.id}
             icon={hasPro ? null : <Search size={22} />}
+            avatar={hasPro ? proPics[b.pro_id] : null}
             name={hasPro ? b.pro_name : b.status === 'cancelled' ? 'Booking cancelled' : 'Waiting for a professional'}
             tone={TONE[b.status]} status={b.status === 'completed' && !b.verified_at ? 'Please confirm' : PILL[b.status]}
             lines={<>
