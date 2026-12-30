@@ -32,7 +32,7 @@ function JobCard({ j, onOpen, saved, onSave }) {
   return (
     <article className="jb-card">
       <div className="jb-card-top">
-        <span className="jb-logo">{j.business?.logo_url ? <img src={j.business.logo_url} alt="" /> : <Briefcase size={24} />}</span>
+        {j.business?.logo_url ? <button type="button" className="jb-logo" onClick={onOpen} aria-label="View job details"><img src={j.business.logo_url} alt="" /></button> : <span />}
         {onSave && <button className={`jb-save ${saved ? 'on' : ''}`} onClick={() => onSave(j.id)} aria-label={saved ? 'Unsave' : 'Save'}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></button>}
       </div>
       <h3 onClick={onOpen}>{j.title}</h3>

@@ -2727,3 +2727,5 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .d-body:has(.jb) { background: #fff; }
 .jb-apply { padding: 7px 13px; font-size: 12.5px; gap: 5px; box-shadow: 0 4px 10px rgba(91,33,182,0.25); }
 .jb-apply svg { width: 14px; height: 14px; }
+button.jb-logo { padding: 0; cursor: pointer; }
+.jb-card h3 { cursor: pointer; }
