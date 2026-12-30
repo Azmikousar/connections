@@ -10,6 +10,7 @@ import ExploreView from './views/ExploreView.jsx';
 import ProfileView from './views/ProfileView.jsx';
 import MyBusinessView from './views/MyBusinessView.jsx';
 import BusinessPage from './views/BusinessPage.jsx';
+import MemberProfile from './views/MemberProfile.jsx';
 import MessagesView from './views/MessagesView.jsx';
 import NetworkView from './views/NetworkView.jsx';
 import FeedView from './views/FeedView.jsx';
@@ -25,7 +26,7 @@ import WalletView from './views/WalletView.jsx';
 import ReferralsView from './views/ReferralsView.jsx';
 import MembershipView from './views/MembershipView.jsx';
 import AdminView from './views/AdminView.jsx';
-
+import AiHubView from './views/AiHubView.jsx';
 import NotificationsView from './views/NotificationsView.jsx';
 import ReelsView from './views/ReelsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
@@ -254,6 +255,7 @@ export default function Dashboard({ session }) {
   else if (view === 'leads') screen = <LeadsView user={user} onChat={openChat} go={go} />;
   else if (view === 'analytics') screen = <AnalyticsView user={user} />;
   else if (view === 'messages') screen = <MessagesView user={user} chatId={chatId} onChat={openChat} onUnread={refreshUnread} go={go} online={online} />;
+  else if (view === 'member' && intent && intent.id) screen = <MemberProfile key={intent.id} id={intent.id} user={user} from={intent.from} go={go} onChat={openChat} />;
   else if (view === 'business')
     screen = <BusinessPage key={bizId} id={bizId} user={user} senderName={name} onBack={() => go(from === 'business' ? 'explore' : from)} onToast={setToast} onChat={openChat} />;
   else if (view === 'profile')

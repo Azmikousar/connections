@@ -48,7 +48,7 @@ export function useConnections(userId) {
   };
 }
 
-export function PersonCard({ p, conn, onChanged, showRemove = false }) {
+export function PersonCard({ p, conn, onChanged, showRemove = false, go }) {
   const r = conn.rel(p.id);
   const after = async (promise) => {
     const ok = await promise;
@@ -57,7 +57,7 @@ export function PersonCard({ p, conn, onChanged, showRemove = false }) {
 
   return (
     <div className="d-card person">
-      <Avatar url={p.avatar_url} name={p.full_name || 'Member'} />
+      <button type="button" className="d-avbtn" onClick={() => go && go('member', { id: p.id, from: 'explore' })} aria-label="View profile"><Avatar url={p.avatar_url} name={p.full_name || 'Member'} /></button>
       <div className="d-card-main">
         <b>{p.full_name || 'Member'}</b>
         {p.bio ? <p className="d-bio">{p.bio}</p> : <small>Connections member</small>}

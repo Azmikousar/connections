@@ -38,7 +38,7 @@ const Community = () => (
   </svg>
 );
 
-function Row({ p, conn, tab, onChanged }) {
+function Row({ p, conn, tab, onChanged, go }) {
   const r = conn.rel(p.id);
   const after = async (promise) => { const ok = await promise; if (ok && onChanged) onChanged(); };
   const name = p.full_name || 'Member';
@@ -46,7 +46,7 @@ function Row({ p, conn, tab, onChanged }) {
 
   return (
     <div className="d-nw-row">
-      <Avatar url={p.avatar_url} name={name} />
+      <button type="button" className="d-avbtn" onClick={() => go && go('member', { id: p.id, from: 'network' })} aria-label="View profile"><Avatar url={p.avatar_url} name={name} /></button>
       <div className="d-nw-main">
         <b>{name}</b>
         <small>{p.username ? `@${p.username}` : 'Connections member'}</small>
@@ -283,7 +283,7 @@ export default function NetworkView({ user, go, online, intent, onChanged }) {
                       <button onClick={() => { setHidden(new Set(hidden).add(p.id)); setMenu(null); }}>Not interested</button>
                     </div>
                   )}
-                  <span className="d-nw-avwrap">
+                  <span className="d-nw-avwrap" role="button" tabIndex={0} onClick={() => go && go('member', { id: p.id, from: 'network' })}>
                     <Avatar url={p.avatar_url} name={p.full_name || 'Member'} big />
                     {biz[p.id]?.verified && <i className="d-nw-verified"><Check size={12} strokeWidth={3} /></i>}
                     <i className={`d-nw-online ${online && online.has(p.id) ? '' : 'off'}`} aria-label={online && online.has(p.id) ? 'Online' : 'Offline'} />
@@ -336,7 +336,7 @@ export default function NetworkView({ user, go, online, intent, onChanged }) {
             {!conn.loading && !conn.error && !(tab === 'discover' && loadingD) && list.length === 0 && (
               <div className="d-empty"><Users size={22} /><p>{query ? 'No one matches your search.' : empty || 'No people to show.'}</p></div>
             )}
-            {list.map((p) => <Row key={p.id} p={p} conn={conn} tab={tab} onChanged={onChanged} />)}
+            {list.map((p) => <Row key={p.id} p={p} conn={conn} tab={tab} onChanged={onChanged} go={go} />)}
           </div>
         </>
       )}

@@ -2705,3 +2705,20 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .cs-grow > svg { flex: none; } .cs-grow > div { flex: 1; display: grid; gap: 2px; min-width: 0; } .cs-grow b { font-size: 15px; color: #1b1245; } .cs-grow small { font-size: 12px; color: #3a2b66; }
 .cs-grow button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 999px; background: linear-gradient(135deg, #4c1d95, #6d28d9); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 @media (max-width: 560px) { .cs-grow { flex-wrap: wrap; } .cs-grow button { width: 100%; justify-content: center; } }
+
+/* smaller Requested/Connect buttons, avatar buttons, member profile, job buttons */
+.d-card.person .d-card-actions .btn.d-small { padding: 6px 12px; font-size: 12.5px; gap: 5px; min-height: 0; border-radius: 999px; }
+.d-card.person .d-card-actions .btn.d-small svg { width: 14px; height: 14px; }
+.d-nw-cta.ghost, .d-nw-btn.ghost { padding: 6px 12px; font-size: 12.5px; width: auto; }
+.d-avbtn { flex: none; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%; }
+.d-nw-avwrap { cursor: pointer; }
+.d-buy .btn { padding: 9px 18px; font-size: 13.5px; min-height: 0; width: auto; justify-self: start; }
+.d-buy .btn svg { width: 15px; height: 15px; }
+@media (min-width: 900px) { .d-buy { grid-template-columns: auto auto 1fr; } }
+.mp-head { display: grid; justify-items: center; gap: 4px; padding: 20px 14px; border-radius: 22px; background: linear-gradient(160deg, #f6f0ff, #e6d9ff); border: 1px solid #e6dafc; text-align: center; }
+.mp-head h2 { margin: 8px 0 0; font-size: 20px; font-weight: 900; color: #1b1245; } .mp-head small { font-size: 12px; color: #5b5075; display: inline-flex; align-items: center; gap: 4px; }
+.mp-role { margin: 0; font-size: 13px; font-weight: 700; color: #4c1d95; }
+.mp-acts { display: flex; gap: 8px; margin-top: 10px; }
+.mp-b { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #c7b3f3; background: #fff; color: #4c1d95; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+.mp-acts .mp-b { margin-top: 0; } .mp-b.solid { background: linear-gradient(135deg, #4c1d95, #7c3aed); border-color: transparent; color: #fff; } .mp-b.ok { background: #dcfce7; border-color: transparent; color: #15803d; }
+.mp-card { padding: 14px; border-radius: 18px; background: #fff; border: 1px solid #efe8ff; } .mp-card h3 { margin: 0 0 6px; font-size: 14px; color: #1b1245; } .mp-card p { margin: 0; font-size: 13px; line-height: 1.55; color: #3a2b66; }

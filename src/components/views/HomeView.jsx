@@ -55,7 +55,7 @@ function Skel({ n = 2 }) {
   return <div className="d-hm-skels">{Array.from({ length: n }).map((_, i) => <i key={i} />)}</div>;
 }
 
-function Suggested({ user }) {
+function Suggested({ user, go }) {
   const conn = useConnections(user.id);
   const [people, setPeople] = useState(null);
   useEffect(() => {
@@ -66,7 +66,7 @@ function Suggested({ user }) {
   if (!people) return <Skel />;
   const list = people.filter((p) => conn.rel(p.id).state === 'none').slice(0, 3);
   if (!list.length) return null;
-  return <div className="d-list tight">{list.map((p) => <PersonCard key={p.id} p={p} conn={conn} />)}</div>;
+  return <div className="d-list tight">{list.map((p) => <PersonCard key={p.id} p={p} conn={conn} go={go} />)}</div>;
 }
 
 export default function HomeView({ user, requests = 0, name, completion, go }) {
@@ -232,7 +232,7 @@ export default function HomeView({ user, requests = 0, name, completion, go }) {
         ))}
       </div>
 
-      <Suggested user={user} />
+      <Suggested user={user} go={go} />
     </div>
   );
 }

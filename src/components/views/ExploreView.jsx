@@ -230,7 +230,7 @@ export default function ExploreView({ user, onAction, onOpen, go, initialType = 
       {LIVE_TYPES.has(type) && rows.length > 0 && (
         <div className="d-ex-cards">
           {(showAllRes ? rows : rows.slice(0, 4)).map((r) => {
-            if (type === 'people') return <PersonCard key={r.id} p={r} conn={conn} />;
+            if (type === 'people') return <PersonCard key={r.id} p={r} conn={conn} go={go} />;
             const biz = type === 'businesses';
             const openIt = () => onOpen(biz ? r.id : r.business.id);
             const share = async () => {
