@@ -2722,3 +2722,8 @@ html:has(.ev), body:has(.ev) { background: #fbfaff; }
 .mp-b { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #c7b3f3; background: #fff; color: #4c1d95; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 8px; }
 .mp-acts .mp-b { margin-top: 0; } .mp-b.solid { background: linear-gradient(135deg, #4c1d95, #7c3aed); border-color: transparent; color: #fff; } .mp-b.ok { background: #dcfce7; border-color: transparent; color: #15803d; }
 .mp-card { padding: 14px; border-radius: 18px; background: #fff; border: 1px solid #efe8ff; } .mp-card h3 { margin: 0 0 6px; font-size: 14px; color: #1b1245; } .mp-card p { margin: 0; font-size: 13px; line-height: 1.55; color: #3a2b66; }
+
+/* Jobs: plain white page background, smaller Apply Now */
+.d-body:has(.jb) { background: #fff; }
+.jb-apply { padding: 7px 13px; font-size: 12.5px; gap: 5px; box-shadow: 0 4px 10px rgba(91,33,182,0.25); }
+.jb-apply svg { width: 14px; height: 14px; }
