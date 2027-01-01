@@ -3,7 +3,7 @@ import {
   Menu, Bell, Search, X, ChevronDown, Plus, Home as HomeIcon, Compass, MessageCircle,
   UserRound, LogOut, Check, User, Building2, Target,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../../lib/supabase';
 import { NAV, GROUPS, LIVE, CREATE_ACTIONS, byId } from '../data/nav';
 import HomeView from './views/HomeView.jsx';
 import ExploreView from './views/ExploreView.jsx';
