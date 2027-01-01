@@ -25,7 +25,7 @@ const KIND = {
   order_update: { icon: ShoppingBag, text: 'updated an order', to: 'marketplace', opts: { tab: 'orders' } },
 };
 
-const GROUPS = {
+export const GROUPS = {
   requests: ['connection_request', 'connection_accepted', 'enquiry', 'job_application', 'application_update', 'enrollment', 'enrollment_update', 'partner_request', 'partner_update'],
   activity: ['like', 'comment', 'review', 'order_new', 'order_update', 'referral', 'hs_new', 'hs_update', 'cs_update'],
   events: ['event_register'],
@@ -48,6 +48,10 @@ export default function NotificationsView({ user, go, onChanged }) {
   const [err, setErr] = useState('');
   const peopleRef = useRef({});
   const [tab, setTab] = useState('all');
+  const [muted, setMuted] = useState([]);
+  useEffect(() => {
+    supabase.from('user_prefs').select('muted').eq('user_id', user.id).maybeSingle().then(({ data }) => setMuted(data?.muted || []));
+  }, [user.id]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -96,7 +100,8 @@ export default function NotificationsView({ user, go, onChanged }) {
   };
 
   const unread = rows.filter((r) => !r.read_at).length;
-  const shown = rows.filter((r) => tab === 'all' || (GROUPS[tab] || []).includes(r.type));
+  const hidden = muted.flatMap((g) => GROUPS[g] || []);
+  const shown = rows.filter((r) => !hidden.includes(r.type) && (tab === 'all' || (GROUPS[tab] || []).includes(r.type)));
 
   return (
     <div className="nt">
