@@ -23,7 +23,7 @@ async function callAi(tool, messages) {
   let body = null;
   try { body = await res.json(); } catch (e) { /* not JSON */ }
   if (!res.ok) {
-    throw new Error((body && body.error) || (res.status === 404 ? 'The AI service is not deployed yet. Add the api/ai.js file on GitHub and redeploy.' : 'The AI request failed.'));
+    throw new Error((body && body.error) || (res.status === 404 ? 'The AI service is not deployed yet. Add the api/ai.js file on GitHub and redeploy.' : `The AI request failed (code ${res.status}). ${res.status >= 500 ? 'The server function crashed: check api/ai.js on GitHub and the Vercel logs.' : ''}`));
   }
   return body;
 }
