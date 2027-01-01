@@ -2,7 +2,7 @@
 // Keeps the AI key on the server, checks the signed-in user and their daily limit, then asks Claude.
 // Environment variables (Vercel → Settings → Environment Variables):
 // Add ONE of these (free options first; if several are set, the first one found is used):
-//   GEMINI_API_KEY      FREE  key from aistudio.google.com/apikey      (GEMINI_MODEL optional, default gemini-2.5-flash)
+//   GEMINI_API_KEY      FREE  key from aistudio.google.com/apikey      (GEMINI_MODEL optional, default gemini-3.5-flash-lite)
 //   GROQ_API_KEY        FREE  key from console.groq.com/keys           (GROQ_MODEL optional, default llama-3.3-70b-versatile)
 //   ANTHROPIC_API_KEY   paid  key from console.anthropic.com           (ANTHROPIC_MODEL optional)
 // The Supabase URL and anon key are read from the variables you already added.
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     const maxTokens = body.tool === 'chat' ? 1000 : 1500;
     let r;
     if (provider === 'gemini') {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         signal: ctl.signal,
