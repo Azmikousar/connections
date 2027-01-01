@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, ArrowRight, ArrowLeft, X, Scissors, Sparkles, Hand, Star, Heart, Droplets, Home, Bug, Paintbrush, Wrench,
-  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil, ShieldCheck, Zap, Users, Briefcase, Clock,
+  CalendarDays, MapPin, Phone, UserRound, ClipboardList, Check, Pencil, ShieldCheck, Zap, Users, Briefcase, Clock, ChevronDown,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import Avatar from '../Avatar';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
@@ -267,6 +268,30 @@ function HeroArt({ mode }) {
   return <img className="cs2-photo" src={mode === 'pro' ? '/cs-hero-pro.jpg' : '/cs-hero-client.jpg'} alt="" />;
 }
 
+/* ---------- Featured professionals (real approved pros) ---------- */
+function Featured({ cats, onAll }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => { supabase.rpc('cs_pro_directory').then(({ data }) => setRows(data || [])); }, []);
+  if (!rows || rows.length === 0) return null;
+  const catName = (id) => cats.find((c) => c.id === id)?.name;
+  return (
+    <section className="cs3-feat">
+      <div className="cs-sec"><h2>Featured Professionals</h2><button onClick={onAll}>See All <ArrowRight size={15} /></button></div>
+      <div className="cs3-feat-row">
+        {rows.slice(0, 8).map((p) => (
+          <button key={p.id} className="cs3-fp" onClick={onAll}>
+            <Avatar url={p.avatar_url} name={p.full_name} />
+            <b>{p.full_name}</b>
+            <small>{catName((p.category_ids || [])[0]) || 'Professional'}</small>
+            {p.rating_avg ? <em><Star size={11} /> {Number(p.rating_avg).toFixed(1)}</em> : <em className="new">New</em>}
+            <span>View</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const TRUST = [[ShieldCheck, 'Approved Professionals'], [Zap, 'Quick Booking'], [Star, 'Rated by Clients'], [Check, 'Pay After Service']];
 
 /* ---------- Main ---------- */
@@ -275,6 +300,7 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
   const [tab, setTab] = useState(intent && intent.tab && intent.tab !== 'work' && !(isAdmin && intent.tab === 'bookings') ? intent.tab : 'services');
   const [mode, setModeState] = useState(() => (intent && intent.tab === 'work' ? 'pro' : intent && intent.tab ? 'client' : 'client'));
   const setMode = (m) => setModeState(m);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cats, setCats] = useState([]);
   const [svcs, setSvcs] = useState([]);
   const [settings, setSettings] = useState({});
@@ -307,29 +333,37 @@ export default function ConnectionsServicesView({ user, name, intent, isAdmin, o
 
   return (
     <div className="cs cs2 hs">
+      {showSwitch && (
+        <div className={`cs3-toggle ${mode}`} role="tablist">
+          <i aria-hidden="true" />
+          <button role="tab" aria-selected={mode === 'client'} onClick={() => setMode('client')}><Users size={15} /> Client</button>
+          <button role="tab" aria-selected={mode === 'pro'} onClick={() => setMode('pro')}><Briefcase size={15} /> Professional</button>
+        </div>
+      )}
+
       <section className={`cs2-hero ${mode}`}>
         <div className="cs2-copy">
-          <span className="cs2-tag">{mode === 'pro' ? 'For Professionals' : 'For Clients'}</span>
-          <h1>{mode === 'pro' ? <>Showcase Your<br />Skills &amp; <em>Get Hired</em></> : <>Find the Right<br /><em>Professional</em></>}</h1>
-          <p>{mode === 'pro' ? 'Join our team, accept jobs and grow your business.' : 'Book trusted professionals for your home, at your doorstep.'}</p>
-          <button className="cs2-cta" onClick={() => jump('cs-main')}>{mode === 'pro' ? (isPro ? 'View My Work' : 'Join as Professional') : 'Book a Service'} <ArrowRight size={15} /></button>
+          <h1>{mode === 'pro' ? 'Welcome Professional!' : 'Welcome Back!'}</h1>
+          <p>{mode === 'pro' ? 'Showcase your expertise, connect with clients and grow your business.' : 'Discover amazing professionals, explore services and build valuable connections.'}</p>
+          <button className="cs2-cta" onClick={() => (mode === 'client' ? (setPreCat(null), setTab('pros'), jump('cs-main')) : jump('cs-work'))}>{mode === 'pro' ? (isPro ? 'View My Work' : 'Create Profile') : 'Find Professionals'} <ArrowRight size={14} /></button>
         </div>
         <HeroArt mode={mode} />
       </section>
 
-      {showSwitch ? (
-        <div className="cs2-switch" role="tablist">
-          <button role="tab" aria-selected={mode === 'client'} className={mode === 'client' ? 'on' : ''} onClick={() => setMode('client')}><Users size={16} /> Clients</button>
-          <button role="tab" aria-selected={mode === 'pro'} className={mode === 'pro' ? 'on' : ''} onClick={() => setMode('pro')}><Briefcase size={16} /> Professionals</button>
-        </div>
-      ) : <div className="cs2-gap" />}
-
       <div id="cs-main" />
       {mode === 'client' && (
-        <div className="cs-tabs" role="tablist">
-          {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setPreCat(null); setTab(id); }}>{label}</button>)}
+        <div className="cs3-menu">
+          <button className={menuOpen ? 'open' : ''} onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
+            <span>{(tabs.find(([id]) => id === tab) || tabs[0])[1]}</span><ChevronDown size={16} />
+          </button>
+          {menuOpen && (
+            <ul role="menu">
+              {tabs.map(([id, label]) => <li key={id}><button role="menuitem" className={tab === id ? 'on' : ''} onClick={() => { setPreCat(null); setTab(id); setMenuOpen(false); }}>{label}{tab === id && <Check size={14} />}</button></li>)}
+            </ul>
+          )}
         </div>
       )}
+      {mode === 'client' && tab === 'services' && !isAdmin && !loading && !err && <Featured cats={cats} onAll={() => setTab('pros')} />}
 
       {mode === 'pro' && !isPro && (
         <section className="cs2-why">

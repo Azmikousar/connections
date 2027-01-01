@@ -2754,3 +2754,35 @@ button.jb-logo { padding: 0; cursor: pointer; }
 .st-seg{display:flex;gap:6px}
 .st-seg button{flex:1;padding:8px;border-radius:10px;border:1px solid #d8c9f7;background:#fff;font-size:13px;font-weight:600;color:#6d28d9}
 .st-seg button.on{background:#6d28d9;color:#fff}
+
+/* ---- Home Services: toggle + hero + dropdown (matches reference) ---- */
+.cs3-toggle{position:relative;justify-self:center;display:grid;grid-template-columns:1fr 1fr;width:min(100%,300px);padding:4px;border-radius:999px;background:#ece4fb;border:1px solid #e0d3fa}
+.cs3-toggle i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:linear-gradient(135deg,#6d28d9,#a855f7);box-shadow:0 6px 14px rgba(109,40,217,.35);transition:transform .25s,background .25s}
+.cs3-toggle.pro i{transform:translateX(100%);background:linear-gradient(135deg,#1e3a8a,#2563eb);box-shadow:0 6px 14px rgba(37,99,235,.35)}
+.cs3-toggle button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;background:none;font-size:13px;font-weight:800;color:#3b1b8a;cursor:pointer}
+.cs3-toggle.client button:first-of-type,.cs3-toggle.pro button:last-of-type{color:#fff}
+.cs2-hero{min-height:170px;padding:16px 0 0 16px;border:0;border-radius:22px;background:linear-gradient(120deg,#5b21b6 0%,#7c3aed 55%,#a855f7 100%);align-items:stretch}
+.cs2-hero.pro{background:linear-gradient(120deg,#0b2470 0%,#1741b5 55%,#2563eb 100%)}
+.cs2-copy{padding-bottom:16px;gap:7px}
+.cs2-copy h1,.cs2-copy h1 em{color:#fff;font-size:20px;letter-spacing:-.2px}
+.cs2-copy p{color:#ece4ff;font-size:12px;max-width:190px}
+.cs2-hero.pro .cs2-copy p{color:#dbe7ff}
+.cs2-cta{background:#fff;color:#4c1d95;box-shadow:0 6px 14px rgba(0,0,0,.18);padding:8px 14px;font-size:12px}
+.cs2-hero.pro .cs2-cta{color:#1741b5}
+.cs2-photo{align-self:end;height:100%;max-height:190px;width:auto;max-width:100%;justify-self:end;object-fit:cover;object-position:left bottom;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30%);mask-image:linear-gradient(to right,transparent 0,#000 30%)}
+.cs3-menu{position:relative;justify-self:start;z-index:6}
+.cs3-menu > button{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:170px;padding:9px 14px;border-radius:12px;border:1px solid #ddd0f7;background:#fff;color:#3b1b8a;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(109,40,217,.1)}
+.cs3-menu > button.open svg{transform:rotate(180deg)}
+.cs3-menu ul{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;margin:0;padding:6px;list-style:none;border-radius:14px;background:#fff;border:1px solid #e6dafc;box-shadow:0 14px 30px rgba(60,20,140,.2)}
+.cs3-menu li button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:700;color:#1b1245;text-align:left;cursor:pointer;white-space:nowrap}
+.cs3-menu li button:hover,.cs3-menu li button.on{background:#f3ebff;color:#5b21b6}
+.cs3-feat-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
+.cs3-feat-row::-webkit-scrollbar{display:none}
+.cs3-fp{flex:none;width:118px;display:grid;justify-items:center;gap:3px;padding:12px 8px;border-radius:16px;border:1px solid #efe8ff;background:#fff;box-shadow:0 6px 14px rgba(109,40,217,.08);font:inherit;cursor:pointer}
+.cs3-fp .avatar{width:52px;height:52px;flex:none;font-size:18px}
+.cs3-fp b{font-size:12px;color:#1b1245;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs3-fp small{font-size:10.5px;color:#6b6685}
+.cs3-fp em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;font-weight:800;color:#b45309}
+.cs3-fp em svg{fill:#f59e0b;color:#f59e0b}
+.cs3-fp em.new{color:#6b6685}
+.cs3-fp > span:last-child{margin-top:4px;padding:5px 16px;border-radius:999px;border:1px solid #7c3aed;color:#6d28d9;font-size:11px;font-weight:800}
