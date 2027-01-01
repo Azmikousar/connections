@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Menu, Bell, Search, X, ChevronDown, Plus, Home as HomeIcon, Compass, MessageCircle,
-  UserRound, LogOut, Check, User, Building2,
+  UserRound, LogOut, Check, User, Building2, Target,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { NAV, GROUPS, LIVE, CREATE_ACTIONS, byId } from '../data/nav';
@@ -31,7 +31,22 @@ import NotificationsView from './views/NotificationsView.jsx';
 import ReelsView from './views/ReelsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
+import BusinessHome from './views/BusinessHome.jsx';
 import '../dashboard.css';
+import '../business-theme.css';
+
+// which side-menu items each mode shows (everything else stays reachable, just not listed)
+const HIDE_IN = {
+  personal: new Set(['mybusiness', 'leads', 'analytics', 'services', 'partnerships']),
+  business: new Set(['feed', 'events', 'learning', 'referrals']),
+};
+const BIZ_TABS = [
+  { id: 'home', label: 'Home', icon: HomeIcon },
+  { id: 'mybusiness', label: 'Business', icon: Building2 },
+  { id: 'create', label: 'Create', icon: Plus },
+  { id: 'leads', label: 'Leads', icon: Target },
+  { id: 'messages', label: 'Messages', icon: MessageCircle },
+];
 
 const TABS = [
   { id: 'home', label: 'Home', icon: HomeIcon },
@@ -45,7 +60,20 @@ export default function Dashboard({ session }) {
   const user = session.user;
   const [profile, setProfile] = useState(null);
   const [view, setView] = useState('home');
-  const [workspace, setWorkspace] = useState('personal');
+  const [workspace, setWorkspaceState] = useState(() => {
+    try { return localStorage.getItem('cn_mode') === 'business' ? 'business' : 'personal'; } catch (e) { return 'personal'; }
+  });
+  const switchMode = (m) => {
+    setWorkspaceState(m);
+    try { localStorage.setItem('cn_mode', m); } catch (e) { /* ignore */ }
+    setWsOpen(false);
+    if (HIDE_IN[m].has(view) || view === 'member' || view === 'business') { setIntent(null); setChatId(null); setView('home'); }
+    window.scrollTo({ top: 0 });
+  };
+  useEffect(() => {
+    document.documentElement.classList.toggle('mode-business', workspace === 'business');
+    return () => document.documentElement.classList.remove('mode-business');
+  }, [workspace]);
   const [wsOpen, setWsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -235,7 +263,8 @@ export default function Dashboard({ session }) {
   const activeId = view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
-  if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
+  if (view === 'home' && workspace === 'business') screen = <BusinessHome user={user} name={name} go={go} />;
+  else if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
   else if (view === 'explore') screen = <ExploreView key={`${exploreType}-${intent && intent.q ? intent.q : ''}`} user={user} initialType={exploreType} initialQuery={intent && intent.q ? intent.q : ''} go={go} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} go={go} />;
   else if (view === 'notifications') screen = <NotificationsView user={user} go={go} onChanged={refreshNotifs} />;
@@ -269,7 +298,7 @@ export default function Dashboard({ session }) {
       {GROUPS.map((g) => (
         <div key={g} className="d-group">
           <p>{g}</p>
-          {NAV.filter((n) => n.group === g && (!n.adminOnly || isAdmin)).map(({ id, label, icon: Icon }) => (
+          {NAV.filter((n) => n.group === g && (!n.adminOnly || isAdmin) && !HIDE_IN[workspace].has(n.id)).map(({ id, label, icon: Icon }) => (
             <button key={id} className={`d-item ${activeId === id ? 'on' : ''}`} onClick={() => go(id)}>
               <Icon size={19} />
               <span>{label}</span>
@@ -285,7 +314,7 @@ export default function Dashboard({ session }) {
   );
 
   return (
-    <div className={`d-app ${view === 'messages' && chatId ? 'chatting' : ''}`}>
+    <div className={`d-app ${workspace === 'business' ? 'mode-business' : ''} ${view === 'messages' && chatId ? 'chatting' : ''}`}>
       {/* Desktop sidebar */}
       <aside className="d-side">
         <img className="d-logo" src="/logo-full.png" alt="Connections" />
@@ -313,16 +342,16 @@ export default function Dashboard({ session }) {
           <button className="d-icon d-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
 
           <div className="d-ws">
-            <button className="d-ws-btn" onClick={() => setWsOpen(!wsOpen)}>
+            <button className={`d-ws-btn ${workspace === 'business' ? 'biz' : ''}`} onClick={() => setWsOpen(!wsOpen)}>
               {workspace === 'personal' ? <User size={16} /> : <Building2 size={16} />}
               {workspace === 'personal' ? 'Personal' : 'My Business'}
               <ChevronDown size={16} />
             </button>
             {wsOpen && (
               <div className="d-ws-menu">
-                {[['personal', 'Personal', User], ['business', 'My Business', Building2]].map(([id, label, Icon]) => (
-                  <button key={id} onClick={() => { setWorkspace(id); setWsOpen(false); }}>
-                    <Icon size={16} /> {label} {workspace === id && <Check size={16} />}
+                {[['personal', 'Personal', User, 'Connect with people, find services and opportunities'], ['business', 'My Business', Building2, 'Promote your business, find customers and grow']].map(([id, label, Icon, sub]) => (
+                  <button key={id} onClick={() => switchMode(id)}>
+                    <Icon size={16} /> <span className="ws-t"><b>{label}</b><small>{sub}</small></span> {workspace === id && <Check size={16} />}
                   </button>
                 ))}
               </div>
@@ -348,7 +377,7 @@ export default function Dashboard({ session }) {
 
       {/* Mobile bottom tabs */}
       <nav className="d-tabs" aria-label="Primary">
-        {TABS.map(({ id, label, icon: Icon }) =>
+        {(workspace === 'business' ? BIZ_TABS : TABS).map(({ id, label, icon: Icon }) =>
           id === 'create' ? (
             <button key={id} className="d-create" onClick={() => setCreateOpen(true)} aria-label="Create">
               <Icon size={26} />
