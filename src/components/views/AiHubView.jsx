@@ -4,8 +4,29 @@ import {
   FileText, UserRound, GraduationCap, Copy, RefreshCw, Trash2, Send, History as HistoryIcon, Wand2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { callAi } from '../../lib/ai';
 import { setupError } from '../../lib/util';
+
+// Calls the server function (the AI key never reaches the browser)
+async function callAi(tool, messages) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session && data.session.access_token;
+  let res;
+  try {
+    res = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ tool, messages }),
+    });
+  } catch (e) {
+    throw new Error('Could not reach the AI service. Check your connection.');
+  }
+  let body = null;
+  try { body = await res.json(); } catch (e) { /* not JSON */ }
+  if (!res.ok) {
+    throw new Error((body && body.error) || (res.status === 404 ? 'The AI service is not deployed yet. Add the api/ai.js file on GitHub and redeploy.' : 'The AI request failed.'));
+  }
+  return body;
+}
 
 const TONES = ['Friendly', 'Professional', 'Persuasive', 'Casual', 'Formal'];
 
