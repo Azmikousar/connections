@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Avatar from '../Avatar';
+import '../../hs3.css';
 import { money } from '../../lib/util';
 import { fail, SLOT_TEXT, SLOTS, STATUS_TEXT, today, dayText, dur } from '../../lib/cs';
 import CsWork from './CsWork.jsx';
@@ -265,7 +266,7 @@ function MyBookings({ user, onToast }) {
 
 /* ---------- Hero photo ---------- */
 function HeroArt({ mode }) {
-  return <img className="cs2-photo" src={mode === 'pro' ? '/cs-hero-pro.jpg' : '/cs-hero-client.jpg'} alt="" />;
+  return <img className="cs2-photo" src={mode === 'pro' ? '/hs3-professional.jpg' : '/hs3-client.jpg'} alt="" />;
 }
 
 /* ---------- Featured professionals (real approved pros) ---------- */
