@@ -31,7 +31,7 @@ import NotificationsView from './views/NotificationsView.jsx';
 import ReelsView from './views/ReelsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
 import Placeholder from './views/Placeholder.jsx';
-import BusinessHome from './views/BusinessHome.jsx';
+import BizHome from './views/BizHome.jsx';
 import '../dashboard.css';
 import '../business-theme.css';
 
@@ -263,7 +263,7 @@ export default function Dashboard({ session }) {
   const activeId = view === 'business' ? 'explore' : view === 'explore' && exploreType === 'services' ? 'services' : view;
 
   let screen;
-  if (view === 'home' && workspace === 'business') screen = <BusinessHome user={user} name={name} go={go} />;
+  if (view === 'home' && workspace === 'business') screen = <BizHome user={user} name={name} go={go} db={supabase} />;
   else if (view === 'home') screen = <HomeView user={user} requests={requests} name={name} completion={completion} workspace={workspace} go={go} onAction={onAction} />;
   else if (view === 'explore') screen = <ExploreView key={`${exploreType}-${intent && intent.q ? intent.q : ''}`} user={user} initialType={exploreType} initialQuery={intent && intent.q ? intent.q : ''} go={go} onAction={onAction} onOpen={openBusiness} />;
   else if (view === 'mybusiness') screen = <MyBusinessView key={intent ? 'new' : 'list'} user={user} intent={intent} onOpen={openBusiness} onChat={openChat} go={go} />;
